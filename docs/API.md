@@ -39,6 +39,27 @@
 | POST | `/api/v1/account/sessions/revoke-others` | session + CSRF | Sign out every other device |
 | POST | `/api/v1/account/reauth` | session + CSRF | `{password}`. Unlocks sensitive actions for 10 min |
 | POST | `/api/v1/account/password` | session + CSRF | `{current_password, new_password}`. Signs out other devices |
+| GET / PATCH | `/api/v1/profile` | session (+CSRF) | Profile, preferences, counts, `pending_review`, `missing` |
+| POST | `/api/v1/profile/confirm` | session + CSRF | Confirm the profile (version +1) |
+| GET | `/api/v1/profile/{kind}?state=` | session | `kind` = education, skills, experience, projects, certifications; `state` = proposed/confirmed/rejected (default: not rejected) |
+| POST | `/api/v1/profile/{kind}` | session + CSRF | Manual entry → confirmed, `declared`. `409 duplicate` for an existing skill |
+| PATCH / DELETE | `/api/v1/profile/{kind}/{id}` | session + CSRF | Edit (re-validated as a whole) / remove. 404 if not yours |
+| POST | `/api/v1/profile/{kind}/{id}/decision` | session + CSRF | `{decision: confirm|reject, edits?}` for a proposal. A conflicting proposal replaces the confirmed value only on confirm |
+| GET | `/api/v1/profile/{kind}/{id}/history` | session | Before/after events (owner only) |
+| GET / POST | `/api/v1/goals` | session (+CSRF) | List / add `{target_role, notes?, make_primary?}`. First goal is primary |
+| PATCH / DELETE | `/api/v1/goals/{id}` | session + CSRF | Edit / remove (no automatic primary promotion) |
+| POST | `/api/v1/goals/{id}/primary` | session + CSRF | Explicitly change the primary goal |
+| GET / POST | `/api/v1/resumes` | session (+CSRF) | List with versions / multipart upload `file`, `title?`, `resume_id?` → `202` version (`uploaded`) |
+| GET | `/api/v1/resumes/versions/{id}` | session | Status: uploaded, processing, review, done, failed (`error_code`, `error_message`) |
+| POST | `/api/v1/resumes/versions/{id}/retry` | session + CSRF | Requeue a failed extraction |
+| GET | `/api/v1/resumes/versions/{id}/file` | session | Download your own original (attachment, no-store) |
+| PATCH / DELETE | `/api/v1/resumes/{id}` | session + CSRF | Rename / delete (returns `{facts_removed, facts_kept}`) |
+| GET | `/api/v1/career/overview` | session | Fit for active goals, evidence-based suggestions, catalogue version + review state, weights |
+| GET | `/api/v1/career/roles` | session | Catalogue roles |
+| GET | `/api/v1/career/roles/{slug}/fit` | session | Full deterministic breakdown + score history |
+| GET | `/api/v1/career/jobs?min_score=&limit=` | session | Eligible listings from **approved** sources only; honest message when none |
+| POST | `/api/v1/career/jobs/{id}/feedback` | session + CSRF | `{kind: relevant|not_relevant|hide_company|hide_role}` |
+| GET / PUT / DELETE | `/api/v1/career/saved[/{job_id}]` | session (+CSRF) | Saved jobs; `{status: interested|applied|interviewing|rejected|offer}`, set manually |
 
 **CSRF:** send `X-CSRF-Token` on every POST, PUT, PATCH and DELETE. Get the token from `/auth/csrf`
 or from the login, verify or reset response. Rate-limited endpoints return `429 rate_limited`

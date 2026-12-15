@@ -7,10 +7,13 @@ There is no production environment. Public deployment is blocked until the Phase
 ```powershell
 docker compose -f compose.dev.yml up -d db                                # start DB (~50 MB RAM)
 .venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload   # start app
+cd backend; ..\.venv\Scripts\python -m app.worker; cd ..                # background worker (resume extraction)
 docker compose -f compose.dev.yml down                                    # stop DB, keep data
 ```
 
 - Readiness: `GET http://127.0.0.1:8000/api/v1/health/ready`
+- Without the worker, uploads stay "Queued". It processes one job at a time (Ctrl+C stops it).
+- Uploaded files live in `var/storage/` (git-ignored, private). Delete the folder to reset.
 - Logs: JSON lines on stdout, each with `request_id`. No request or response bodies are logged.
 
 ## Memory on an 8 GB laptop

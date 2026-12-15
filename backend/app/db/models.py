@@ -1,6 +1,17 @@
 """Import every ORM model so Base.metadata is complete (Alembic autogenerate, tests)."""
 
+from app.core import jobs as job_models
 from app.domains.auth import models as auth_models
+from app.domains.career import models as career_models
 from app.domains.email import models as email_models
+from app.domains.profile import models as profile_models
+from app.domains.resume import models as resume_models
 
-__all__ = ["auth_models", "email_models"]
+__all__ = [
+    "auth_models",
+    "career_models",
+    "email_models",
+    "job_models",
+    "profile_models",
+    "resume_models",
+]

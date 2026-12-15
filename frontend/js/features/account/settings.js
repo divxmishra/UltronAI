@@ -179,7 +179,7 @@ export function settingsView() {
   return h(
     "div",
     { class: "page page--narrow" },
-    h("header", { class: "page-head" }, h("h1", {}, "Profile & Settings")),
+    h("header", { class: "page-head" }, h("h1", {}, "Settings")),
     profilePanel(),
     themePanel(),
     passwordPanel(),

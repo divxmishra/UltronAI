@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -84,6 +84,7 @@ def base_url() -> Iterator[str]:
         "ULTRON_DATABASE_URL": _fresh_database(),
         "ULTRON_PUBLIC_BASE_URL": f"http://127.0.0.1:{port}",
         "ULTRON_RATE_LIMIT_SCALE": "50",  # many sign-ups from 127.0.0.1 in one run
+        "ULTRON_STORAGE_DIR": str(ARTIFACTS / "storage"),
     }
     server_log = open(ARTIFACTS / "server.log", "wb")  # noqa: SIM115 — closed at teardown
     proc = subprocess.Popen(  # noqa: S603 — fixed argv, no shell
@@ -104,6 +105,15 @@ def base_url() -> Iterator[str]:
         stdout=server_log,
         stderr=server_log,
     )
+    # Background worker (resume extraction etc.), same environment.
+    worker_log = open(ARTIFACTS / "worker.log", "wb")  # noqa: SIM115 — closed at teardown
+    worker = subprocess.Popen(
+        [sys.executable, "-m", "app.worker"],
+        cwd=ROOT / "backend",
+        env=env,
+        stdout=worker_log,
+        stderr=worker_log,
+    )
     url = f"http://127.0.0.1:{port}"
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -118,9 +128,11 @@ def base_url() -> Iterator[str]:
         proc.kill()
         raise RuntimeError("server did not start")
     yield url
-    proc.terminate()
-    proc.wait(timeout=10)
+    for p in (worker, proc):
+        p.terminate()
+        p.wait(timeout=10)
     server_log.close()
+    worker_log.close()
 
 
 class Mailpit:
@@ -176,3 +188,10 @@ def page(browser: Browser) -> Iterator[Page]:
 def artifacts() -> Path:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     return ARTIFACTS
+
+
+@pytest.fixture
+def ctx(browser: Browser) -> Iterator[BrowserContext]:
+    c = browser.new_context(viewport={"width": 1366, "height": 860})
+    yield c
+    c.close()

@@ -41,14 +41,15 @@ export async function loadCsrf() {
 
 async function send(method, path, body) {
   const headers = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (UNSAFE.has(method) && csrfToken) headers["X-CSRF-Token"] = csrfToken;
   let response;
   try {
     response = await fetch(BASE + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: "same-origin",
       cache: "no-store",
     });
@@ -88,5 +89,8 @@ export const api = {
   get: (path) => request("GET", path),
   post: (path, body = {}) => request("POST", path, body),
   patch: (path, body = {}) => request("PATCH", path, body),
+  put: (path, body = {}) => request("PUT", path, body),
+  /** Multipart upload (FormData); same CSRF and error handling as JSON requests. */
+  upload: (path, formData) => request("POST", path, formData),
   del: (path) => request("DELETE", path),
 };

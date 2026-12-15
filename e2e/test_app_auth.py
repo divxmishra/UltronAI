@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Iterator
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
@@ -20,13 +19,6 @@ NAV = ["Dashboard", "Career", "Interview", "Learning", "Progress"]
 
 def _email() -> str:
     return f"e2e-{uuid.uuid4().hex[:10]}@example.com"
-
-
-@pytest.fixture
-def ctx(browser: Browser) -> Iterator[BrowserContext]:
-    c = browser.new_context(viewport={"width": 1366, "height": 860})
-    yield c
-    c.close()
 
 
 def register(page: Page, base_url: str, email: str, name: str = "Asha Kumar") -> None:
@@ -158,8 +150,8 @@ def test_settings_profile_and_devices(ctx: BrowserContext, base_url: str, mailpi
     register(page, base_url, email)
     verify(page, mailpit, email)
     page.get_by_role("button", name="Account menu").click()
-    page.get_by_role("link", name="Profile & Settings").click()
-    expect(page.get_by_role("heading", name="Profile & Settings")).to_be_visible()
+    page.get_by_role("link", name="Settings", exact=True).click()
+    expect(page.get_by_role("heading", name="Settings")).to_be_visible()
     expect(page.get_by_text("This device")).to_be_visible()
 
     page.get_by_label("Name").fill("Asha K")

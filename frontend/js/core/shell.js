@@ -68,7 +68,8 @@ export function renderShell(root, active) {
     "div",
     { id: menuId, class: "account__menu", hidden: true },
     h("p", { class: "account__email" }, user ? user.email : ""),
-    h("a", { href: "#/settings", class: "account__item" }, icon("settings"), "Profile & Settings"),
+    h("a", { href: "#/profile", class: "account__item" }, icon("user"), "Profile"),
+    h("a", { href: "#/settings", class: "account__item" }, icon("settings"), "Settings"),
     h("button", { type: "button", class: "account__item", onclick: onSignOut }, icon("logout"), "Sign out"),
   );
   const toggleMenu = (open) => {

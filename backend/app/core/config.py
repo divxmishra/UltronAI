@@ -67,6 +67,11 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     email_from: str = "ULTRON AI <no-reply@ultron.local>"
 
+    # Private file storage (resumes, learning documents). Never under the web root.
+    storage_dir: Path = REPO_ROOT / "var" / "storage"
+    max_resume_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
+    max_document_bytes: int = Field(default=20 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
+
     # Provider controls (see app.providers.registry).
     provider_kill_switch: Annotated[list[str], NoDecode] = Field(default_factory=list)
     groq_api_key: SecretStr = SecretStr("")
@@ -95,6 +100,13 @@ class Settings(BaseSettings):
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             raise ValueError("invalid log level")
         return level
+
+    @model_validator(mode="after")
+    def _storage_private(self) -> Settings:
+        # Files under the web root would be served publicly by the static mount.
+        if self.storage_dir.resolve().is_relative_to(self.frontend_dir.resolve()):
+            raise ValueError("ULTRON_STORAGE_DIR must not be inside the public web root")
+        return self
 
     @model_validator(mode="after")
     def _production_guards(self) -> Settings:

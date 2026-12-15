@@ -72,6 +72,21 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 
 ---
 
+### Phase 1, slice 2: profile, resume, career foundation (2026-12-16)
+
+**Scope:** master profile with provenance and history; goals; onboarding; resume upload → validation → background extraction (rules-v1) → review queue; deletion propagation; Postgres job queue + worker; role catalogue (draft); deterministic eligibility + match engine with score history; job-source registry and ingestion pipeline (no source enabled); Career Intelligence and dashboard UI. Decision 0008.
+
+| Suite | Result |
+|---|---|
+| `pytest` (backend) | **141 passed** |
+| `pytest e2e` (incl. onboarding, resume review/delete, spoofed upload, axe both themes on 7 new views) | **39 passed** |
+| `ruff` / `mypy --strict` / `pip-audit` | pass / pass / no known vulnerabilities |
+| Manual Android | **not run** |
+
+**Bugs found by tests and fixed:** worker process missing model registry (FK resolution); profile-creation race on concurrent first requests (500); `[hidden]` overridden by component display rules; static-page `.page h2` margins leaking into the app; structured log fields silently dropped.
+
+---
+
 ## Requirement checklist
 
 ### §0 / §22: Process and repository
@@ -105,7 +120,7 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 |---|---|---|
 | Exactly five primary destinations (sidebar on desktop, bottom bar on mobile) | 1 | Tested (e2e: desktop sidebar, 360 px bottom bar, 44 px targets) |
 | Profile and Settings in the account area; Admin separate and hidden | 1/4 | Settings: Tested (e2e). Admin: Not started |
-| Dashboard: next action, goal, matches, interviews, learning, approvals, honest empty states | 1 | In progress (honest empty states only) |
+| Dashboard: next action, goal, matches, interviews, learning, approvals, honest empty states | 1 | Tested (e2e): next action from real profile state, primary-goal fit; interviews/learning pending |
 | Global and contextual permission-aware search | 1–5 | Not started |
 
 ### §4: UI/UX and accessibility
@@ -142,40 +157,40 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Tested (API + UI e2e for settings and devices) |
 | Rate limiting, reauthentication for sensitive actions, no public admin signup | Tested (API); there is no admin signup route |
 | Email delivery: local capture, idempotent, bounded retries (decision 0007) | Tested; production provider not selected |
-| Adaptive onboarding (resume or manual, skippable, progress) | Not started |
+| Adaptive onboarding (resume or manual, skippable, progress) | Tested (e2e manual path; resume path via /profile/resume) |
 | First-use guidance (interview, Learning Hub, returning user) | Not started |
 
 ### §6: Profile and resume (Phase 1)
 | Requirement | Status |
 |---|---|
-| Master profile (education statuses, skills, experience, projects, certifications, preferences) | Not started |
-| Original grading preserved; no unverified conversion | Not started |
-| Multiple resume versions; preferred resume per role | Not started |
-| PDF, DOCX, TXT, PPTX, MD upload with signature validation | Not started |
-| Extract → normalise → compare → flag → review → confirm, with provenance | Not started |
-| Declared, document-supported and corroborated evidence levels; skill confidence | Not started |
-| Interaction-derived proposals require approval | Not started |
-| Field edit and history; resume deletion removes exclusively derived facts | Not started |
-| Changes trigger match recalculation and a roadmap proposal diff | Not started (Ph 1/4) |
+| Master profile (education statuses, skills, experience, projects, certifications, preferences) | Tested (API + e2e) |
+| Original grading preserved; no unverified conversion | Tested |
+| Multiple resume versions; preferred resume per role | Versions: Tested. Preferred-per-goal field exists, UI not built |
+| PDF, DOCX, TXT, PPTX, MD upload with signature validation | Tested (incl. macro, zip bomb, entity bomb, spoofed type, encrypted) |
+| Extract → normalise → compare → flag → review → confirm, with provenance | Tested (rules-v1; no LLM yet) |
+| Declared, document-supported and corroborated evidence levels; skill confidence | Tested (corroborated: no mechanism yet) |
+| Interaction-derived proposals require approval | Implemented (`propose_fact` source=interaction); no producer yet |
+| Field edit and history; resume deletion removes exclusively derived facts | Tested |
+| Changes trigger match recalculation and a roadmap proposal diff | Matches: recalculated on read with history. Roadmap diff: Ph 4 |
 
 ### §7: Career Intelligence (Phase 1)
 | Requirement | Status |
 |---|---|
-| Source registry with permission evidence, health and kill switch | Not started |
-| Verified permitted job-source adapters (none verified yet) | Not started |
-| Exclusion rules (government, commission-only, unpaid full-time, fee-charging) | Not started |
-| Freshness (`posted_at`, `last_verified_at`); status separate (active, closed, expired, unknown) | Not started |
-| Deduplication | Not started |
-| Versioned role catalogue | Not started |
-| Deterministic eligibility engine (unknown stays unknown) | Not started |
-| Deterministic versioned 0–100 match score | Not started |
-| AI explanation layer separate from facts | Not started |
-| Feedback, saved jobs, manual status tracking | Not started |
+| Source registry with permission evidence, health and kill switch | Tested (model + pipeline); admin UI Ph 4 |
+| Verified permitted job-source adapters (none verified yet) | Blocked: needs permission evidence + developer approval |
+| Exclusion rules (government, commission-only, unpaid full-time, fee-charging) | Tested |
+| Freshness (`posted_at`, `last_verified_at`); status separate (active, closed, expired, unknown) | Tested |
+| Deduplication | Tested |
+| Versioned role catalogue | Implemented — **draft**, unreviewed (shown as such) |
+| Deterministic eligibility engine (unknown stays unknown) | Tested |
+| Deterministic versioned 0–100 match score | Tested (`match-v1`) |
+| AI explanation layer separate from facts | Deterministic explanations done; AI layer blocked on provider |
+| Feedback, saved jobs, manual status tracking | Tested (API); UI shown only when listings exist |
 
 ### §8: Goals and roadmaps (Phase 4)
 | Requirement | Status |
 |---|---|
-| Multiple goals, one primary, shared foundations | Not started (goals in Ph 1) |
+| Multiple goals, one primary, shared foundations | Goals: Tested. Shared foundations: Ph 4 |
 | Evidence-based roadmap with tasks (objective … assessment) | Not started |
 | Verified free resources, no fabricated links | Not started |
 | Scheduling, missed-task recovery, approval diffs | Not started |

@@ -1,29 +1,64 @@
 // Dashboard and the four destination landing views.
 // Only genuine data is shown. Features not yet built say so plainly (no fake numbers).
+import { api } from "../../core/api.js";
 import { h, icon } from "../../core/dom.js";
 import { currentUser } from "../../core/session.js";
+import { emptyState, load, pageHeader, scoreMeter } from "../../core/ui.js";
 
-function pageHeader(title, subtitle) {
-  return h(
-    "header",
-    { class: "page-head" },
-    h("h1", {}, title),
-    subtitle ? h("p", { class: "page-head__sub" }, subtitle) : null,
-  );
+function nextAction(p, ov) {
+  const total = Object.values(p.counts).reduce((a, b) => a + b, 0);
+  if (!p.confirmed_at && total === 0) {
+    return { title: "Build your profile", body: "Add your education, skills and target role. Everything else builds on it.", href: "#/onboarding", cta: "Start" };
+  }
+  if (p.pending_review) {
+    return { title: `Review ${p.pending_review} suggestion${p.pending_review === 1 ? "" : "s"}`, body: "Nothing is added to your profile until you accept it.", href: "#/profile", cta: "Review" };
+  }
+  if (!p.counts.goals) {
+    return { title: "Add a target role", body: "See your fit and skill gaps for the role you want.", href: "#/profile", cta: "Add goal" };
+  }
+  if (!p.confirmed_at) {
+    return { title: "Confirm your profile", body: "Check your details and confirm them.", href: "#/onboarding?step=review", cta: "Review" };
+  }
+  const primary = ov?.goals.find((g) => g.is_primary);
+  return {
+    title: primary ? `See your fit for ${primary.target_role}` : "Explore your career fit",
+    body: "Scores are explained part by part, with your skill gaps.",
+    href: "#/career",
+    cta: "Open Career Intelligence",
+  };
 }
 
-function statusPill(text) {
-  return h("span", { class: "pill" }, text);
-}
-
-function emptyState({ iconName, title, body, pill }) {
+function dashboardBody([p, ov], first, welcome) {
+  const next = nextAction(p, ov);
+  const primary = ov?.goals.find((g) => g.is_primary);
   return h(
-    "section",
-    { class: "empty" },
-    h("span", { class: "empty__icon" }, icon(iconName)),
-    h("h2", {}, title),
-    h("p", {}, body),
-    pill ? statusPill(pill) : null,
+    "div",
+    { class: "stack" },
+    h(
+      "section",
+      { class: "next-step", "aria-labelledby": "next-step-title" },
+      h("p", { class: "next-step__eyebrow" }, "Next step"),
+      h("h2", { id: "next-step-title" }, next.title),
+      h("p", {}, next.body),
+      h("a", { class: "btn btn--primary btn--sm", href: next.href }, next.cta),
+    ),
+    h(
+      "section",
+      { class: "dash-grid", "aria-label": "Overview" },
+      primary && primary.score !== null && !primary.insufficient_evidence
+        ? h(
+            "section",
+            { class: "empty" },
+            h("span", { class: "empty__icon" }, icon("target")),
+            h("h2", {}, primary.target_role),
+            scoreMeter(primary.score, `Fit for ${primary.target_role}`),
+            h("p", {}, primary.missing_required?.length ? `${primary.missing_required.length} required skill gap(s)` : "No required-skill gaps"),
+            h("a", { href: "#/career" }, "See why"),
+          )
+        : emptyState({ iconName: "target", title: "Career fit", body: !primary ? "Appears once you add a target role." : primary.insufficient_evidence ? "Add skills or experience to see your fit." : "Your primary role isn't in our catalogue yet." }),
+      emptyState({ iconName: "mic", title: "Interview practice", body: "No sessions yet." }),
+      emptyState({ iconName: "book", title: "Learning", body: "No documents yet." }),
+    ),
   );
 }
 
@@ -31,6 +66,8 @@ export function dashboardView({ path }) {
   const user = currentUser();
   const first = (user.display_name || "").split(" ")[0];
   const welcome = path === "/welcome";
+  const slot = h("div");
+  load(slot, () => Promise.all([api.get("/profile"), api.get("/career/overview").catch(() => null)]), (d) => dashboardBody(d, first, welcome));
   return h(
     "div",
     { class: "page" },
@@ -38,33 +75,7 @@ export function dashboardView({ path }) {
       welcome ? `Welcome${first ? `, ${first}` : ""}!` : `Hi${first ? `, ${first}` : ""}`,
       welcome ? "Your email is confirmed. Here's where to start." : "Here's your next step.",
     ),
-    h(
-      "section",
-      { class: "next-step", "aria-labelledby": "next-step-title" },
-      h("p", { class: "next-step__eyebrow" }, "Next step"),
-      h("h2", { id: "next-step-title" }, "Build your profile"),
-      h("p", {}, "Add your resume or enter your skills. Everything else builds on it."),
-      statusPill("Coming in the next build"),
-    ),
-    h(
-      "section",
-      { class: "dash-grid", "aria-label": "Overview" },
-      emptyState({
-        iconName: "target",
-        title: "Career matches",
-        body: "Matches appear after your profile and target roles are set.",
-      }),
-      emptyState({
-        iconName: "mic",
-        title: "Interview practice",
-        body: "No sessions yet.",
-      }),
-      emptyState({
-        iconName: "book",
-        title: "Learning",
-        body: "No documents yet.",
-      }),
-    ),
+    slot,
   );
 }
 
@@ -102,7 +113,7 @@ export function sectionView(id) {
       "div",
       { class: "page" },
       pageHeader(s.title, s.sub),
-      emptyState({ iconName: s.iconName, title: "Not available yet", body: s.body, pill: "In development" }),
+      emptyState({ iconName: s.iconName, title: "Not available yet", body: s.body, action: h("span", { class: "pill" }, "In development") }),
     );
   };
 }

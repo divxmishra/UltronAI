@@ -12,6 +12,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0005](decisions/0005-llm-and-embedding-providers.md) | Provider research: Groq + local e5-small are candidates; Gemini free and Cerebras rejected | Research only, none approved |
 | [0006](decisions/0006-landing-page-copy.md) | Landing copy adjusted for accuracy and audience | Accepted |
 | [0007](decisions/0007-email-delivery.md) | SMTP adapter; local capture (dev-only); ledger without bodies; bounded retries | Accepted (dev); production provider open |
+| [0008](decisions/0008-profile-matching-resume-queue.md) | Profile provenance, deterministic `match-v1`, rule-based resume extraction, Postgres job queue | Accepted (dev); catalogue is draft |
 
 ## Open verification tasks (CLAUDE.md §25)
 
@@ -25,14 +26,12 @@ dates, the decision, limitations and a revisit trigger.
 | 6 | Speech-to-text providers | Phase 2 | Groq Whisper noted as a candidate; not benchmarked |
 | 7 | Text-to-speech providers | Phase 2 | Not started (Groq TTS models are preview only, so excluded) |
 | 8 | Email provider | Phase 1 (local: Mailpit) / Phase 5 (production) | Local capture planned |
-| 9 | Job sources | Phase 1 | Not started; framework first, no source enabled without evidence |
+| 9 | Job sources | Phase 1 | Framework done (0008); no source enabled — each needs evidence + developer approval |
 | 10 | Code execution | — | Disabled. `Settings.code_execution_enabled` is hard-wired to False |
 | 11 | Browser support | Phase 2/5 | Landing verified on headless Edge (Chromium) only |
 | 12 | Legal and privacy review (India) | Phase 6 | Not started |
 
 ## Planned decisions (made when the phase needs them)
-- Background job queue: PostgreSQL-backed (`FOR UPDATE SKIP LOCKED`). Phase 1 resume extraction
-  or Phase 3 ingestion, whichever comes first.
 - Google sign-in: needs a Google Cloud OAuth client created by the developer. Until then the
   endpoint answers `503 feature_unavailable`.
 - LangGraph checkpointer: Postgres-backed. Phase 1 interview runtime.

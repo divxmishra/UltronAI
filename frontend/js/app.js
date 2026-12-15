@@ -14,7 +14,10 @@ import {
   resetView,
   verifyView,
 } from "./features/auth/views.js";
+import { careerView } from "./features/career/views.js";
 import { dashboardView, sectionView } from "./features/home/views.js";
+import { resumeView } from "./features/profile/resume.js";
+import { onboardingView, profileView } from "./features/profile/views.js";
 
 const root = document.getElementById("app");
 
@@ -30,11 +33,14 @@ route("/reset", { title: "Choose a new password", view: resetView });
 // Authenticated: five primary destinations + account area
 route("/dashboard", { auth: true, nav: "dashboard", title: "Dashboard", view: dashboardView });
 route("/welcome", { auth: true, nav: "dashboard", title: "Welcome", view: dashboardView });
-route("/career", { auth: true, nav: "career", title: "Career Intelligence", view: sectionView("career") });
+route("/career", { auth: true, nav: "career", title: "Career Intelligence", view: careerView });
 route("/interview", { auth: true, nav: "interview", title: "Interview Studio", view: sectionView("interview") });
 route("/learning", { auth: true, nav: "learning", title: "Learning Hub", view: sectionView("learning") });
 route("/progress", { auth: true, nav: "progress", title: "Progress", view: sectionView("progress") });
-route("/settings", { auth: true, nav: null, title: "Profile & Settings", view: settingsView });
+route("/settings", { auth: true, nav: null, title: "Settings", view: settingsView });
+route("/profile", { auth: true, nav: null, title: "Your profile", view: profileView });
+route("/profile/resume", { auth: true, nav: null, title: "Resumes", view: resumeView });
+route("/onboarding", { auth: true, nav: null, title: "Set up your profile", view: onboardingView });
 route("/", { auth: true, nav: "dashboard", title: "Dashboard", view: dashboardView });
 setNotFound({ title: "Page not found", view: notFoundView });
 
