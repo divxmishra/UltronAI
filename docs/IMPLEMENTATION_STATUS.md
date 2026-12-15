@@ -52,8 +52,23 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 
 **Known issues and limitations:**
 - `/app/` is a placeholder page ("Sign-up isn't open yet") until the Phase 1 app shell.
-- The CI workflow is written but has never run, because there is no remote repository.
+- (Resolved 2026-12-16: CI ran green on GitHub.)
 - No provider is approved, so no AI features can run yet (decision 0005).
+
+### Phase 1, slice 1: auth backend + app shell (2026-12-16)
+
+**Scope:** auth API (decision 0007 email), app shell with five destinations, auth screens, settings (name, theme, password, devices), rate-limit test scale (rejected in production), Mailpit in CI.
+
+**Tests run (2026-12-16, Windows 11, Edge headless):**
+
+| Suite | Result |
+|---|---|
+| `pytest` (backend) | **80 passed** |
+| `pytest e2e` (landing + app auth, axe both themes) | **33 passed** |
+| `ruff check` / `ruff format --check` / `mypy --strict` | pass |
+| Manual Android check | **not run** |
+
+**Bugs found by the tests and fixed:** router rendered twice (lost one-time tokens); account name went stale after rename; avatar contrast 4.46:1; account button label mismatch.
 
 ---
 
@@ -88,9 +103,9 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 ### §3: Navigation and structure
 | Requirement | Ph | Status |
 |---|---|---|
-| Exactly five primary destinations (sidebar on desktop, bottom bar on mobile) | 1 | Not started |
-| Profile and Settings in the account area; Admin separate and hidden | 1/4 | Not started |
-| Dashboard: next action, goal, matches, interviews, learning, approvals, honest empty states | 1 | Not started |
+| Exactly five primary destinations (sidebar on desktop, bottom bar on mobile) | 1 | Tested (e2e: desktop sidebar, 360 px bottom bar, 44 px targets) |
+| Profile and Settings in the account area; Admin separate and hidden | 1/4 | Settings: Tested (e2e). Admin: Not started |
+| Dashboard: next action, goal, matches, interviews, learning, approvals, honest empty states | 1 | In progress (honest empty states only) |
 | Global and contextual permission-aware search | 1–5 | Not started |
 
 ### §4: UI/UX and accessibility
@@ -122,9 +137,9 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 ### §5: Auth and onboarding (Phase 1)
 | Requirement | Status |
 |---|---|
-| Email/password with argon2id, verification, reset tokens, anti-enumeration | Tested (API, 26 tests); UI not started |
+| Email/password with argon2id, verification, reset tokens, anti-enumeration | Tested (API 26 tests; UI e2e: signup→verify, reset, existing-email) |
 | Google sign-in (developer must create an OAuth client) | Blocked: endpoint returns 503 until an OAuth client exists |
-| Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Tested (API); UI not started |
+| Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Tested (API + UI e2e for settings and devices) |
 | Rate limiting, reauthentication for sensitive actions, no public admin signup | Tested (API); there is no admin signup route |
 | Email delivery: local capture, idempotent, bounded retries (decision 0007) | Tested; production provider not selected |
 | Adaptive onboarding (resume or manual, skippable, progress) | Not started |

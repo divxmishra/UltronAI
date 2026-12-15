@@ -9,6 +9,7 @@ from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.domains.auth.models import RateLimitBucket
 
@@ -53,7 +54,7 @@ def hit(db: Session, limit: Limit, subject: str, *, now: datetime | None = None)
     )
     count = db.execute(stmt).scalar_one()
     db.commit()
-    if count > limit.max_hits:
+    if count > limit.max_hits * get_settings().rate_limit_scale:
         retry_after = int((start + limit.window - now).total_seconds()) + 1
         raise AppError(
             429,

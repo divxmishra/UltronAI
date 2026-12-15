@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     session_absolute_days: int = Field(default=30, ge=1, le=90)
     session_idle_days: int = Field(default=7, ge=1, le=30)
     reauth_window_minutes: int = Field(default=10, ge=1, le=60)
+    # Multiplies every rate limit. Only the E2E server raises it (many sign-ups from one IP);
+    # production refuses any value other than 1.
+    rate_limit_scale: int = Field(default=1, ge=1, le=1000)
 
     # Outbound email (SMTP). Development default: local Mailpit capture (compose `mail` profile).
     smtp_host: str = "127.0.0.1"
@@ -103,6 +106,8 @@ class Settings(BaseSettings):
                 raise ValueError("ULTRON_DATABASE_URL is required in production")
             if "*" in self.allowed_hosts:
                 raise ValueError("wildcard ULTRON_ALLOWED_HOSTS is not allowed in production")
+            if self.rate_limit_scale != 1:
+                raise ValueError("ULTRON_RATE_LIMIT_SCALE must be 1 in production")
             if not self.public_base_url.startswith("https://"):
                 raise ValueError("ULTRON_PUBLIC_BASE_URL must use https in production")
         return self

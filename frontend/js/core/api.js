@@ -1,0 +1,92 @@
+// API client. Session lives in HttpOnly cookies; the CSRF token is kept in memory only
+// (never localStorage/sessionStorage — CLAUDE.md §5).
+
+const BASE = "/api/v1";
+const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+let csrfToken = null;
+
+export class ApiError extends Error {
+  constructor(status, body) {
+    const err = (body && body.error) || {};
+    super(err.message || "Something went wrong. Please try again.");
+    this.status = status;
+    this.code = err.code || (status === 0 ? "network_error" : "error");
+    this.details = err.details || [];
+    this.requestId = err.request_id || null;
+  }
+
+  /** Map of field name → message, for inline form errors. */
+  fieldErrors() {
+    const map = {};
+    for (const d of this.details) {
+      if (d.field) {
+        const name = String(d.field).split(".").pop();
+        map[name] = map[name] ? `${map[name]} ${d.message}` : d.message;
+      }
+    }
+    return map;
+  }
+}
+
+export function setCsrfToken(token) {
+  csrfToken = token || null;
+}
+
+export async function loadCsrf() {
+  const data = await request("GET", "/auth/csrf");
+  csrfToken = data.csrf_token;
+  return data;
+}
+
+async function send(method, path, body) {
+  const headers = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (UNSAFE.has(method) && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  let response;
+  try {
+    response = await fetch(BASE + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, {
+      error: { message: "You appear to be offline. Check your connection and try again." },
+    });
+  }
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+  }
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
+export async function request(method, path, body) {
+  if (UNSAFE.has(method) && !csrfToken) await loadCsrf();
+  try {
+    return await send(method, path, body);
+  } catch (err) {
+    // A CSRF rejection happens before the server does anything, so one retry is safe.
+    if (err instanceof ApiError && err.code === "csrf_failed") {
+      await loadCsrf();
+      return send(method, path, body);
+    }
+    throw err;
+  }
+}
+
+export const api = {
+  get: (path) => request("GET", path),
+  post: (path, body = {}) => request("POST", path, body),
+  patch: (path, body = {}) => request("PATCH", path, body),
+  del: (path) => request("DELETE", path),
+};

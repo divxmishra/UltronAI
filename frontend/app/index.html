@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ULTRON AI</title>
   <meta name="theme-color" content="#0b0f19">
   <meta name="robots" content="noindex">
@@ -11,24 +11,13 @@
   <script src="/js/core/theme-init.js"></script>
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/landing.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-  <!-- Phase 0 entry point. Replaced by the authenticated app shell
-       (sign-in, onboarding, five-destination navigation) in Phase 1. -->
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="topbar">
-    <nav class="container topbar__inner" aria-label="Primary">
-      <a class="brand" href="/" aria-label="ULTRON AI home">
-        <img class="brand__mark" src="/icons/icon.svg" alt="" width="28" height="28">
-        <span class="brand__name">ULTRON <span class="brand__ai">AI</span></span>
-      </a>
-    </nav>
-  </header>
-  <main id="main" class="container page">
-    <h1>Sign-up isn't open yet</h1>
-    <p>ULTRON AI is still in development. Accounts become available in a later build.</p>
-    <p><a class="btn btn--secondary" href="/">Back to home</a></p>
-  </main>
+  <div id="app">
+    <p class="boot" role="status">Loading ULTRON AI…</p>
+  </div>
+  <noscript><p class="boot">ULTRON AI needs JavaScript to run.</p></noscript>
 </body>
 </html>

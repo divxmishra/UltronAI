@@ -272,3 +272,19 @@ ol[role="list"] {
 .page li + li {
   margin-top: var(--sp-2);
 }
+
+/* Brand (shared by public pages and the app) */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-text);
+  text-decoration: none;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.04em;
+  min-height: var(--tap-min);
+}
+
+.brand__ai {
+  color: var(--c-accent);
+}

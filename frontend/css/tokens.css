@@ -17,6 +17,7 @@
   --c-accent-ink: #0b0f19;      /* text on accent fill */
   --c-accent-2: #6366f1;        /* secondary accent: decoration and fills only, never text on bg */
   --c-accent-2-ink: #ffffff;
+  --c-accent-2-strong: #4f46e5; /* fill behind white text (≈ 6.3:1) */
   --c-focus: #7dd3fc;
   --c-success: #4ade80;
   --c-warning: #fbbf24;

@@ -20,10 +20,15 @@ jobs:
         ports: ["5433:5432"]
         options: >-
           --health-cmd "pg_isready -U ultron" --health-interval 5s --health-timeout 3s --health-retries 20
+      mail:
+        image: axllent/mailpit:v1.35.1
+        ports: ["1025:1025", "8025:8025"]
     env:
       ULTRON_ENVIRONMENT: test
       ULTRON_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
       ULTRON_DATABASE_URL: postgresql+psycopg://ultron:ci-only-password@127.0.0.1:5433/ultron
+      ULTRON_SMTP_HOST: 127.0.0.1
+      ULTRON_SMTP_PORT: "1025"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

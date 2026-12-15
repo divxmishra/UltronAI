@@ -86,6 +86,8 @@ def test_every_link_resolves(page: Page, base_url: str) -> None:
         page.goto(base_url + path)
         hrefs = page.eval_on_selector_all("a[href]", "els => els.map(e => e.getAttribute('href'))")
         for href in hrefs:
+            if href.startswith("#/"):
+                continue  # in-app route, exercised by test_app_auth.py
             if href.startswith("#"):
                 assert page.locator(href).count() == 1, f"{path}: missing anchor {href}"
                 continue

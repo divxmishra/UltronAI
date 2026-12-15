@@ -15,6 +15,17 @@ def test_production_rejects_placeholder_secret() -> None:
         )
 
 
+def test_production_rejects_relaxed_rate_limits() -> None:
+    with pytest.raises(ValidationError, match="RATE_LIMIT_SCALE"):
+        Settings(
+            environment=Environment.PRODUCTION,
+            secret_key="x" * 40,  # type: ignore[arg-type]
+            database_url="postgresql+psycopg://x@y/z",  # type: ignore[arg-type]
+            public_base_url="https://ultron.example",
+            rate_limit_scale=50,
+        )
+
+
 def test_production_rejects_wildcard_hosts() -> None:
     with pytest.raises(ValidationError):
         Settings(
