@@ -85,6 +85,19 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 
 **Bugs found by tests and fixed:** worker process missing model registry (FK resolution); profile-creation race on concurrent first requests (500); `[hidden]` overridden by component display rules; static-page `.page h2` margins leaking into the app; structured log fields silently dropped.
 
+### Phase 1, slice 3: text interview runtime (2026-12-16)
+
+**Scope:** draft question bank `questions-2026.12-draft.1` (78 questions) and deterministic seeded planner; interview models + migration 0005 (additive); server-authoritative state machine with idempotent client events, heartbeat-based interruption, pause/finishing window/idle expiry; rule-based follow-ups; bounded difficulty adaptation; baseline evaluator and reports with disputes, reassessments and comparable sessions; Interview Studio UI (setup, live session, report, history, unfinished banner, dashboard card). Decision 0009.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_interview.py` | **26 passed** (state machine, duplicates, pause/draft, reminder, strict mode, timing with clock shifted, cross-user 404s, disputes, comparison) |
+| `pytest e2e/test_app_interview.py` | **5 passed** (full run with reload recovery, unfinished banner, axe both themes, screenshots 360/1366) |
+| Full suites | backend **167 passed**; e2e **44 passed**; ruff, mypy clean |
+| Manual Android | **not run** |
+
+**Bugs found and fixed:** goal-based sessions read a non-existent `CareerGoal.title` (mypy caught it; regression test added); report sub-headings skipped a level (axe).
+
 ---
 
 ## Requirement checklist
@@ -199,17 +212,18 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 ### §9: Interview Studio (text: Phase 1; voice: Phase 2)
 | Requirement | Status |
 |---|---|
-| Types (HR, technical, project, behavioural, mixed, custom); durations 5–45 min | Not started |
-| Plan before start; adaptive follow-ups within backend-enforced limits | Not started |
-| Strict mode (no hints) by default; coaching separate | Not started |
-| Server-authoritative state machine; idempotent events | Not started |
-| Pause, resume and reload recovery; network failure never penalised | Not started |
-| Skips are unanswered, not wrong; irrelevant answer gets one retry | Not started |
-| Versioned rubrics; separate correctness, reasoning, completeness, communication, delivery | Not started |
-| Report with evidence, uncertainty, dispute and reassessment | Not started |
-| Voice: consent, readiness check, STT confidence, correction, interruptible TTS, text fallback | Not started (Ph 2) |
-| No raw audio retention; no accent, personality or psychological scoring | Not started (Ph 2) |
-| Communication coaching and practice modes | Not started (Ph 2) |
+| Types (HR, technical, project, behavioural, mixed, custom); durations 5–45 min | Tested (custom limited to bank topics; free topics need an approved LLM) |
+| Plan before start; adaptive follow-ups within backend-enforced limits | Tested (rule-based generic follow-ups, 0–2; bounded ±1 difficulty adaptation from key-point coverage) |
+| Strict mode (no hints) by default; coaching separate | Tested (practice mode returns tips only when strict is off) |
+| Server-authoritative state machine; idempotent events | Tested |
+| Pause, resume and reload recovery; network failure never penalised | Tested (heartbeat loss → interrupted from last activity; reload → explicit resume) |
+| Skips are unanswered, not wrong; irrelevant answer gets one retry | Tested (one neutral reminder for very short answers; true relevance check needs an LLM) |
+| Versioned rubrics; separate correctness, reasoning, completeness, communication, delivery | Partial: `baseline-v1` measures key-point coverage + delivery only; correctness/reasoning/completeness shown as **not assessed** until an LLM evaluator is approved |
+| Report with evidence, uncertainty, dispute and reassessment | Tested (original kept; reassessments stored separately) |
+| Compare only same role/type/language, difficulty ±1, same rubric | Tested |
+| Voice: consent, readiness check, STT confidence, correction, interruptible TTS, text fallback | Not started (Ph 2, blocked on provider approval) |
+| No raw audio retention; no accent, personality or psychological scoring | Not started (Ph 2); text evaluator has no such signals |
+| Communication coaching and practice modes | Partial: delivery signals in report; dedicated practice modes Ph 2 |
 
 ### §10: Learning Hub (Phase 3)
 | Requirement | Status |

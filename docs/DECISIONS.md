@@ -13,6 +13,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0006](decisions/0006-landing-page-copy.md) | Landing copy adjusted for accuracy and audience | Accepted |
 | [0007](decisions/0007-email-delivery.md) | SMTP adapter; local capture (dev-only); ledger without bodies; bounded retries | Accepted (dev); production provider open |
 | [0008](decisions/0008-profile-matching-resume-queue.md) | Profile provenance, deterministic `match-v1`, rule-based resume extraction, Postgres job queue | Accepted (dev); catalogue is draft |
+| [0009](decisions/0009-text-interview-runtime.md) | Text interview state machine, rule-based planning/follow-ups, `baseline-v1` evaluator; LangGraph deferred until an LLM node exists | Accepted (dev); question bank is draft |
 
 ## Open verification tasks (CLAUDE.md §25)
 
@@ -34,4 +35,4 @@ dates, the decision, limitations and a revisit trigger.
 ## Planned decisions (made when the phase needs them)
 - Google sign-in: needs a Google Cloud OAuth client created by the developer. Until then the
   endpoint answers `503 feature_unavailable`.
-- LangGraph checkpointer: Postgres-backed. Phase 1 interview runtime.
+- LangGraph checkpointer: Postgres-backed, introduced with the first LLM-driven graph node (see 0009).

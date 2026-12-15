@@ -1,0 +1,111 @@
+{
+  "version": "questions-2026.12-draft.1",
+  "review_state": "draft",
+  "review_note": "Written by the development team from general interview practice. Not yet reviewed by a domain expert. Key points are a guide to what a strong answer usually covers, not an answer key.",
+  "questions": [
+    {"id": "hr-01", "type": "hr", "topic": "introduction", "difficulty": 1, "text": "Tell me about yourself and what brings you to this role.", "key_points": ["current situation", "relevant experience or study", "why this role"]},
+    {"id": "hr-02", "type": "hr", "topic": "motivation", "difficulty": 1, "text": "Why do you want to work in this kind of role?", "key_points": ["genuine interest", "link to skills", "link to goals"]},
+    {"id": "hr-03", "type": "hr", "topic": "strengths", "difficulty": 1, "text": "What would you say is your main strength, and how have you used it?", "key_points": ["one clear strength", "concrete example", "result"]},
+    {"id": "hr-04", "type": "hr", "topic": "weaknesses", "difficulty": 2, "text": "What is one area you are working to improve, and what are you doing about it?", "key_points": ["honest area", "specific actions", "progress so far"]},
+    {"id": "hr-05", "type": "hr", "topic": "goals", "difficulty": 1, "text": "Where would you like your career to be in the next three years?", "key_points": ["realistic goal", "skills to build", "link to this role"]},
+    {"id": "hr-06", "type": "hr", "topic": "learning", "difficulty": 1, "text": "How do you usually learn a new skill or tool?", "key_points": ["method", "example", "how you check you've learned it"]},
+    {"id": "hr-07", "type": "hr", "topic": "work preferences", "difficulty": 1, "text": "What kind of team and work environment helps you do your best work?", "key_points": ["specific preferences", "flexibility", "example"]},
+    {"id": "hr-08", "type": "hr", "topic": "pressure", "difficulty": 2, "text": "How do you handle tight deadlines or several tasks at once?", "key_points": ["prioritisation", "communication", "example"]},
+    {"id": "hr-09", "type": "hr", "topic": "feedback", "difficulty": 2, "text": "Tell me about a time you received critical feedback. What did you do with it?", "key_points": ["situation", "response", "change made"]},
+    {"id": "hr-10", "type": "hr", "topic": "career gap or change", "difficulty": 2, "text": "Walk me through a decision you made about your studies or career. Why did you make it?", "key_points": ["decision", "reasoning", "what you learned"]},
+    {"id": "hr-11", "type": "hr", "topic": "questions for us", "difficulty": 1, "text": "What would you want to know about a team before joining it?", "key_points": ["thoughtful questions", "link to own goals"]},
+    {"id": "hr-12", "type": "hr", "topic": "values", "difficulty": 2, "text": "What does doing good work mean to you?", "key_points": ["personal standard", "example", "impact on others"]},
+
+    {"id": "beh-01", "type": "behavioral", "topic": "teamwork", "difficulty": 1, "text": "Describe a time you worked in a team to reach a goal. What was your part?", "key_points": ["situation", "task", "your action", "result"]},
+    {"id": "beh-02", "type": "behavioral", "topic": "conflict", "difficulty": 2, "text": "Tell me about a disagreement with a teammate or classmate. How was it resolved?", "key_points": ["situation", "your approach", "outcome", "what you'd repeat"]},
+    {"id": "beh-03", "type": "behavioral", "topic": "problem solving", "difficulty": 2, "text": "Tell me about a difficult problem you solved. How did you approach it?", "key_points": ["problem", "steps taken", "result", "lesson"]},
+    {"id": "beh-04", "type": "behavioral", "topic": "failure", "difficulty": 2, "text": "Describe a time something you worked on did not go as planned.", "key_points": ["what happened", "your responsibility", "recovery", "lesson"]},
+    {"id": "beh-05", "type": "behavioral", "topic": "initiative", "difficulty": 2, "text": "Give an example of when you did more than what was asked of you.", "key_points": ["context", "action beyond scope", "result"]},
+    {"id": "beh-06", "type": "behavioral", "topic": "communication", "difficulty": 2, "text": "Tell me about a time you had to explain something complex to someone without your background.", "key_points": ["audience", "how you simplified", "check for understanding", "outcome"]},
+    {"id": "beh-07", "type": "behavioral", "topic": "prioritisation", "difficulty": 2, "text": "Describe a situation where you had to choose between two important tasks.", "key_points": ["options", "criteria", "decision", "result"]},
+    {"id": "beh-08", "type": "behavioral", "topic": "adaptability", "difficulty": 2, "text": "Tell me about a time plans changed suddenly. How did you adjust?", "key_points": ["change", "response", "outcome"]},
+    {"id": "beh-09", "type": "behavioral", "topic": "leadership", "difficulty": 3, "text": "Describe a time you led others, formally or informally.", "key_points": ["context", "how you led", "challenge", "result"]},
+    {"id": "beh-10", "type": "behavioral", "topic": "ownership", "difficulty": 3, "text": "Tell me about a mistake you made at work or in a project and how you handled it.", "key_points": ["mistake", "how you raised it", "fix", "prevention"]},
+    {"id": "beh-11", "type": "behavioral", "topic": "customer focus", "difficulty": 2, "text": "Describe a time you helped someone who was unhappy with a result.", "key_points": ["situation", "listening", "action", "outcome"]},
+    {"id": "beh-12", "type": "behavioral", "topic": "learning quickly", "difficulty": 1, "text": "Tell me about a time you had to learn something new quickly.", "key_points": ["what", "how", "result"]},
+
+    {"id": "proj-01", "type": "project", "topic": "overview", "difficulty": 1, "text": "Walk me through your project \"{project}\". What problem did it solve?", "key_points": ["problem", "users", "your role", "result"]},
+    {"id": "proj-02", "type": "project", "topic": "decisions", "difficulty": 2, "text": "In \"{project}\", what was one important technical or design decision, and why did you make it?", "key_points": ["decision", "alternatives", "reasoning", "trade-off"]},
+    {"id": "proj-03", "type": "project", "topic": "challenges", "difficulty": 2, "text": "What was the hardest part of \"{project}\", and how did you get past it?", "key_points": ["challenge", "approach", "result"]},
+    {"id": "proj-04", "type": "project", "topic": "testing", "difficulty": 2, "text": "How did you check that \"{project}\" worked correctly?", "key_points": ["testing method", "edge cases", "what you found"]},
+    {"id": "proj-05", "type": "project", "topic": "improvement", "difficulty": 3, "text": "If you rebuilt \"{project}\" today, what would you change?", "key_points": ["specific change", "reason", "expected benefit"]},
+    {"id": "proj-06", "type": "project", "topic": "teamwork", "difficulty": 2, "text": "Who else worked on \"{project}\", and how did you split the work?", "key_points": ["team", "your part", "coordination"]},
+
+    {"id": "sql-01", "type": "technical", "skill": "sql", "topic": "joins", "difficulty": 1, "text": "What is the difference between an INNER JOIN and a LEFT JOIN?", "key_points": ["inner join returns only matching rows", "left join keeps all rows from the left table", "unmatched right columns are null"]},
+    {"id": "sql-02", "type": "technical", "skill": "sql", "topic": "aggregation", "difficulty": 2, "text": "What is the difference between WHERE and HAVING?", "key_points": ["where filters rows before grouping", "having filters groups after aggregation", "having can use aggregate functions"]},
+    {"id": "sql-03", "type": "technical", "skill": "sql", "topic": "indexes", "difficulty": 3, "text": "What is an index, and when can adding one make things worse?", "key_points": ["speeds up lookups", "extra storage", "slows inserts and updates", "low selectivity columns benefit little"]},
+    {"id": "sql-04", "type": "technical", "skill": "sql", "topic": "window functions", "difficulty": 3, "text": "How would you find the second-highest salary in each department?", "key_points": ["window function or subquery", "partition by department", "dense_rank or row_number", "handle ties"]},
+
+    {"id": "py-01", "type": "technical", "skill": "python", "topic": "data types", "difficulty": 1, "text": "What is the difference between a list and a tuple in Python?", "key_points": ["list is mutable", "tuple is immutable", "tuples can be dictionary keys", "use cases"]},
+    {"id": "py-02", "type": "technical", "skill": "python", "topic": "dictionaries", "difficulty": 2, "text": "How does a Python dictionary find a value so quickly?", "key_points": ["hash table", "keys are hashed", "average constant time lookup", "keys must be hashable"]},
+    {"id": "py-03", "type": "technical", "skill": "python", "topic": "errors", "difficulty": 2, "text": "How do you handle errors in Python, and when should you not catch an exception?", "key_points": ["try except", "catch specific exceptions", "finally or context managers", "don't hide unexpected errors"]},
+    {"id": "py-04", "type": "technical", "skill": "python", "topic": "generators", "difficulty": 3, "text": "What is a generator, and why would you use one?", "key_points": ["yield", "lazy evaluation", "memory efficient", "single pass"]},
+
+    {"id": "js-01", "type": "technical", "skill": "javascript", "topic": "variables", "difficulty": 1, "text": "What is the difference between let, const and var in JavaScript?", "key_points": ["var is function scoped", "let and const are block scoped", "const cannot be reassigned", "hoisting differences"]},
+    {"id": "js-02", "type": "technical", "skill": "javascript", "topic": "async", "difficulty": 2, "text": "What is a Promise, and how does async/await relate to it?", "key_points": ["represents a future value", "pending fulfilled rejected", "await pauses until settled", "error handling with try catch"]},
+    {"id": "js-03", "type": "technical", "skill": "javascript", "topic": "equality", "difficulty": 1, "text": "What is the difference between == and === in JavaScript?", "key_points": ["== converts types", "=== compares without conversion", "prefer ==="]},
+    {"id": "js-04", "type": "technical", "skill": "javascript", "topic": "event loop", "difficulty": 3, "text": "Explain the JavaScript event loop in simple terms.", "key_points": ["single thread", "call stack", "task queue", "microtasks run before next task"]},
+
+    {"id": "html-01", "type": "technical", "skill": "html", "topic": "semantics", "difficulty": 1, "text": "Why does semantic HTML matter?", "key_points": ["meaning of content", "accessibility and screen readers", "search engines", "maintainability"]},
+    {"id": "html-02", "type": "technical", "skill": "html", "topic": "forms", "difficulty": 2, "text": "How do you make a form accessible?", "key_points": ["labels linked to inputs", "clear error messages", "keyboard access", "fieldset and legend for groups"]},
+
+    {"id": "css-01", "type": "technical", "skill": "css", "topic": "box model", "difficulty": 1, "text": "Explain the CSS box model.", "key_points": ["content", "padding", "border", "margin", "box-sizing"]},
+    {"id": "css-02", "type": "technical", "skill": "css", "topic": "layout", "difficulty": 2, "text": "When would you use Flexbox and when would you use Grid?", "key_points": ["flexbox for one dimension", "grid for two dimensions", "example of each"]},
+    {"id": "css-03", "type": "technical", "skill": "css", "topic": "specificity", "difficulty": 2, "text": "What is CSS specificity?", "key_points": ["which rule wins", "ids classes elements weights", "later rule wins on a tie", "avoid important"]},
+
+    {"id": "git-01", "type": "technical", "skill": "git", "topic": "basics", "difficulty": 1, "text": "What is the difference between git merge and git rebase?", "key_points": ["merge keeps history with a merge commit", "rebase rewrites commits onto a new base", "don't rebase shared history"]},
+    {"id": "git-02", "type": "technical", "skill": "git", "topic": "workflow", "difficulty": 1, "text": "Why do teams work on branches and use pull requests?", "key_points": ["isolate changes", "code review", "run checks before merging"]},
+
+    {"id": "xl-01", "type": "technical", "skill": "microsoft excel", "topic": "lookups", "difficulty": 1, "text": "How would you look up a value from another table in Excel?", "key_points": ["vlookup or xlookup or index match", "exact match", "handle missing values"]},
+    {"id": "xl-02", "type": "technical", "skill": "microsoft excel", "topic": "pivot tables", "difficulty": 2, "text": "What is a pivot table, and when would you use one?", "key_points": ["summarise data", "group and aggregate", "rows columns values", "quick exploration"]},
+
+    {"id": "stat-01", "type": "technical", "skill": "statistics", "topic": "averages", "difficulty": 1, "text": "When is the median a better summary than the mean?", "key_points": ["skewed data", "outliers", "example such as income"]},
+    {"id": "stat-02", "type": "technical", "skill": "statistics", "topic": "correlation", "difficulty": 2, "text": "Why doesn't correlation imply causation?", "key_points": ["confounding variables", "reverse causation", "coincidence", "need experiments or controls"]},
+    {"id": "stat-03", "type": "technical", "skill": "statistics", "topic": "testing", "difficulty": 3, "text": "What does a p-value tell you, and what doesn't it tell you?", "key_points": ["probability of data this extreme if null is true", "not probability null is true", "not effect size", "depends on sample size"]},
+
+    {"id": "dsa-01", "type": "technical", "skill": "data structures and algorithms", "topic": "complexity", "difficulty": 1, "text": "What does Big O notation describe?", "key_points": ["growth of time or space with input size", "worst case usually", "ignores constants", "example"]},
+    {"id": "dsa-02", "type": "technical", "skill": "data structures and algorithms", "topic": "structures", "difficulty": 2, "text": "When would you use a hash map instead of an array?", "key_points": ["fast lookup by key", "average constant time", "no order guarantee", "extra memory"]},
+    {"id": "dsa-03", "type": "technical", "skill": "data structures and algorithms", "topic": "search", "difficulty": 2, "text": "Explain binary search and its requirement.", "key_points": ["sorted input", "halve the range each step", "logarithmic time"]},
+
+    {"id": "oop-01", "type": "technical", "skill": "object-oriented programming", "topic": "principles", "difficulty": 1, "text": "Explain encapsulation with an example.", "key_points": ["bundle data and behaviour", "hide internal state", "public interface", "example"]},
+    {"id": "oop-02", "type": "technical", "skill": "object-oriented programming", "topic": "inheritance", "difficulty": 2, "text": "When would you prefer composition over inheritance?", "key_points": ["has-a versus is-a", "flexibility", "avoid deep hierarchies", "example"]},
+
+    {"id": "api-01", "type": "technical", "skill": "rest apis", "topic": "methods", "difficulty": 1, "text": "What are the common HTTP methods in a REST API, and what is each used for?", "key_points": ["get reads", "post creates", "put or patch updates", "delete removes"]},
+    {"id": "api-02", "type": "technical", "skill": "rest apis", "topic": "status codes", "difficulty": 2, "text": "What do 400, 401, 403 and 404 status codes mean?", "key_points": ["400 bad request", "401 not authenticated", "403 not allowed", "404 not found"]},
+    {"id": "api-03", "type": "technical", "skill": "rest apis", "topic": "idempotency", "difficulty": 3, "text": "What does it mean for an API operation to be idempotent, and why does it matter?", "key_points": ["repeating gives same result", "safe retries", "put and delete are idempotent", "idempotency keys for post"]},
+
+    {"id": "ml-01", "type": "technical", "skill": "machine learning", "topic": "overfitting", "difficulty": 1, "text": "What is overfitting, and how can you reduce it?", "key_points": ["fits training noise", "poor generalisation", "more data or regularisation", "validation set or cross validation"]},
+    {"id": "ml-02", "type": "technical", "skill": "machine learning", "topic": "evaluation", "difficulty": 2, "text": "When is accuracy a misleading metric?", "key_points": ["imbalanced classes", "precision and recall", "confusion matrix", "example"]},
+    {"id": "ml-03", "type": "technical", "skill": "machine learning", "topic": "data leakage", "difficulty": 3, "text": "What is data leakage, and how do you prevent it?", "key_points": ["information from test or future in training", "split before preprocessing", "time-based splits", "too good results are a warning"]},
+
+    {"id": "test-01", "type": "technical", "skill": "manual testing", "topic": "test cases", "difficulty": 1, "text": "How would you write test cases for a login page?", "key_points": ["valid login", "invalid password", "empty fields", "lockout or rate limit", "security and accessibility checks"]},
+    {"id": "test-02", "type": "technical", "skill": "manual testing", "topic": "bugs", "difficulty": 1, "text": "What makes a good bug report?", "key_points": ["steps to reproduce", "expected versus actual", "environment", "severity and evidence"]},
+
+    {"id": "linux-01", "type": "technical", "skill": "linux", "topic": "permissions", "difficulty": 2, "text": "How do file permissions work in Linux?", "key_points": ["read write execute", "owner group others", "chmod", "least privilege"]},
+    {"id": "docker-01", "type": "technical", "skill": "docker", "topic": "basics", "difficulty": 1, "text": "What is the difference between a Docker image and a container?", "key_points": ["image is a template", "container is a running instance", "layers", "containers are disposable"]},
+
+    {"id": "acc-01", "type": "technical", "skill": "accounting", "topic": "basics", "difficulty": 1, "text": "Explain the difference between a debit and a credit.", "key_points": ["double entry", "every transaction affects two accounts", "debits equal credits", "example"]},
+    {"id": "acc-02", "type": "technical", "skill": "accounting", "topic": "reconciliation", "difficulty": 2, "text": "What is a bank reconciliation, and why is it done?", "key_points": ["compare books with bank statement", "find timing differences and errors", "regular frequency"]},
+
+    {"id": "dm-01", "type": "technical", "skill": "digital marketing", "topic": "metrics", "difficulty": 1, "text": "Which metrics would you track for an online ad campaign?", "key_points": ["impressions and clicks", "click-through rate", "conversions", "cost per acquisition"]},
+    {"id": "seo-01", "type": "technical", "skill": "seo", "topic": "basics", "difficulty": 1, "text": "What are the main things that help a web page rank in search results?", "key_points": ["relevant content", "technical health and speed", "links from other sites", "matching search intent"]},
+
+    {"id": "cs-01", "type": "technical", "skill": "customer service", "topic": "escalation", "difficulty": 1, "text": "A customer is angry about a delayed order. How do you handle the call?", "key_points": ["listen and acknowledge", "check facts", "offer options", "follow up"]},
+    {"id": "sales-01", "type": "technical", "skill": "sales", "topic": "discovery", "difficulty": 1, "text": "How do you find out what a potential customer actually needs?", "key_points": ["open questions", "listen", "confirm understanding", "link product to need"]},
+    {"id": "rec-01", "type": "technical", "skill": "recruitment", "topic": "screening", "difficulty": 1, "text": "How would you screen candidates fairly for a role with many applicants?", "key_points": ["clear criteria from the job", "consistent questions", "avoid bias", "record decisions"]},
+    {"id": "figma-01", "type": "technical", "skill": "user research", "topic": "methods", "difficulty": 1, "text": "How would you find out why users struggle with a sign-up form?", "key_points": ["observe users", "usability testing", "analytics", "interviews", "iterate"]},
+    {"id": "tally-01", "type": "technical", "skill": "tally", "topic": "vouchers", "difficulty": 1, "text": "What voucher types would you use to record a credit sale and its later payment?", "key_points": ["sales voucher", "receipt voucher", "ledger for the customer"]}
+  ],
+  "followups": {
+    "example": "Can you give a specific example of that?",
+    "your_part": "What exactly was your part in that?",
+    "result": "What was the result, and how did you know?",
+    "why": "Why did you choose that approach?",
+    "more": "Could you say a bit more about that?"
+  }
+}

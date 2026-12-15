@@ -28,7 +28,22 @@ function nextAction(p, ov) {
   };
 }
 
-function dashboardBody([p, ov], first, welcome) {
+function interviewCard(list) {
+  if (!list) return emptyState({ iconName: "mic", title: "Interview practice", body: "Couldn't load your interviews right now." });
+  const open = list.find((s) => ["planned", "active", "paused", "interrupted"].includes(s.state));
+  if (open) {
+    return emptyState({ iconName: "mic", title: "Unfinished interview", body: `${open.role_title}. Your answers so far are saved.`, action: h("a", { href: `#/interview/session?id=${open.id}` }, "Resume") });
+  }
+  const last = list.find((s) => ["completed", "expired"].includes(s.state));
+  if (last) {
+    const bits = [`${last.answered ?? 0}/${last.question_count} answered`];
+    if (last.key_point_coverage !== null) bits.push(`key points ${last.key_point_coverage}%`);
+    return emptyState({ iconName: "mic", title: "Last interview", body: `${last.role_title}: ${bits.join(", ")}.`, action: h("a", { href: `#/interview/report?id=${last.id}` }, "See report") });
+  }
+  return emptyState({ iconName: "mic", title: "Interview practice", body: "No interviews yet.", action: h("a", { href: "#/interview" }, "Practise an interview") });
+}
+
+function dashboardBody([p, ov, iv], first, welcome) {
   const next = nextAction(p, ov);
   const primary = ov?.goals.find((g) => g.is_primary);
   return h(
@@ -56,7 +71,7 @@ function dashboardBody([p, ov], first, welcome) {
             h("a", { href: "#/career" }, "See why"),
           )
         : emptyState({ iconName: "target", title: "Career fit", body: !primary ? "Appears once you add a target role." : primary.insufficient_evidence ? "Add skills or experience to see your fit." : "Your primary role isn't in our catalogue yet." }),
-      emptyState({ iconName: "mic", title: "Interview practice", body: "No sessions yet." }),
+      interviewCard(iv),
       emptyState({ iconName: "book", title: "Learning", body: "No documents yet." }),
     ),
   );
@@ -67,7 +82,7 @@ export function dashboardView({ path }) {
   const first = (user.display_name || "").split(" ")[0];
   const welcome = path === "/welcome";
   const slot = h("div");
-  load(slot, () => Promise.all([api.get("/profile"), api.get("/career/overview").catch(() => null)]), (d) => dashboardBody(d, first, welcome));
+  load(slot, () => Promise.all([api.get("/profile"), api.get("/career/overview").catch(() => null), api.get("/interviews").catch(() => null)]), (d) => dashboardBody(d, first, welcome));
   return h(
     "div",
     { class: "page" },
@@ -90,7 +105,7 @@ const SECTIONS = {
     title: "Interview Studio",
     sub: "HR, technical, project and behavioural practice in text or voice.",
     iconName: "mic",
-    body: "Text interviews arrive in this phase. Voice follows after.",
+    body: "Practise in text now. Voice follows after.",
   },
   learning: {
     title: "Learning Hub",

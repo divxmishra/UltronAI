@@ -72,6 +72,13 @@ class Settings(BaseSettings):
     max_resume_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
     max_document_bytes: int = Field(default=20 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
 
+    # Interview sessions (CLAUDE.md §9). Time after the budget runs out to finish the answer,
+    # how long without a heartbeat before an active session counts as interrupted (that time
+    # is not charged), and how long an unfinished session is kept open before it expires.
+    interview_finishing_window_seconds: int = Field(default=120, ge=0, le=900)
+    interview_interrupt_after_seconds: int = Field(default=60, ge=20, le=600)
+    interview_idle_expiry_hours: int = Field(default=48, ge=1, le=24 * 30)
+
     # Provider controls (see app.providers.registry).
     provider_kill_switch: Annotated[list[str], NoDecode] = Field(default_factory=list)
     groq_api_key: SecretStr = SecretStr("")

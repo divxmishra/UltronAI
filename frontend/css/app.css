@@ -1211,3 +1211,119 @@ select.input {
 .app-main .page h3 {
   margin: 0;
 }
+
+/* ---------- Interview Studio ---------- */
+.chips__chip.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.iv-history,
+.iv-turns {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.iv-history__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.iv-history__item:last-child {
+  border-bottom: 0;
+}
+
+.iv-history__title {
+  font-weight: 600;
+}
+
+.iv-plan,
+.iv-limits {
+  padding-left: var(--sp-5);
+  list-style: disc;
+}
+
+.iv-plan li,
+.iv-limits li {
+  margin-block: var(--sp-1);
+}
+
+.iv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.iv-bar__clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.iv-question__text {
+  font-size: var(--fs-lg);
+  line-height: 1.4;
+}
+
+.iv-followup {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border-left: 3px solid var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 8%, transparent);
+}
+
+.iv-answer {
+  min-height: 10rem;
+  resize: vertical;
+}
+
+.iv-answer-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.iv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--sp-3);
+}
+
+.iv-tile {
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.iv-tile__label {
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.iv-tile__value {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.iv-turn .disclosure__body > * + * {
+  margin-top: var(--sp-2);
+}
+
+.iv-dispute {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.iv-subhead {
+  font-size: var(--fs-base, 1rem);
+}
