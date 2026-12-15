@@ -1,0 +1,56 @@
+# ULTRON AI — minimal local development services.
+# Memory-conscious for an 8 GB laptop: only PostgreSQL runs by default.
+#   Start DB:        docker compose -f compose.dev.yml up -d db
+#   Start mail too:  docker compose -f compose.dev.yml --profile mail up -d
+#   Stop all:        docker compose -f compose.dev.yml --profile mail down
+# The FastAPI app runs directly from the Python 3.12 venv (no container) during development.
+
+name: ultron-dev
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    # Small-footprint tuning for development only.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=30
+      - -c
+      - effective_cache_size=256MB
+    ports:
+      # Loopback only — never expose the database to the network.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - ultron_pgdata:/var/lib/postgresql/data
+    mem_limit: 384m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Local email capture (no real delivery). Needed from Phase 1 (verification/reset emails).
+  mail:
+    image: axllent/mailpit:v1.35.1
+    profiles: ["mail"]
+    restart: "no"
+    ports:
+      - "127.0.0.1:1025:1025"   # SMTP
+      - "127.0.0.1:8025:8025"   # Web UI
+    mem_limit: 64m
+    cpus: 0.25
+
+volumes:
+  ultron_pgdata:

@@ -1,0 +1,41 @@
+# Operations (local development)
+
+There is no production environment. Public deployment is blocked until the Phase 6 release gate.
+
+## Daily use
+
+```powershell
+docker compose -f compose.dev.yml up -d db                                # start DB (~50 MB RAM)
+.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload   # start app
+docker compose -f compose.dev.yml down                                    # stop DB, keep data
+```
+
+- Readiness: `GET http://127.0.0.1:8000/api/v1/health/ready`
+- Logs: JSON lines on stdout, each with `request_id`. No request or response bodies are logged.
+
+## Memory on an 8 GB laptop
+- Only the DB container is needed. Mailpit (`--profile mail`) is optional.
+- Stop unrelated containers when working on ULTRON (`docker ps`, then `docker stop <name>`).
+- Optional: cap the Docker/WSL VM in `%USERPROFILE%\.wslconfig`. This is a machine-wide setting,
+  so change it only if you want to:
+  ```ini
+  [wsl2]
+  memory=3GB
+  ```
+  Then run `wsl --shutdown` and restart Docker Desktop.
+
+## Dependencies
+- `requirements.txt` (runtime) and `requirements-dev.txt` (tests and tools) pin exact versions,
+  including transitive ones.
+- To upgrade:
+  1. Run `pip install -U <pkg>` in the venv.
+  2. Run all checks.
+  3. Regenerate the pins with `pip freeze`, keeping runtime and dev separate.
+  4. Run `pip-audit -r requirements.txt`.
+
+## Configuration
+All settings are environment variables with the `ULTRON_` prefix. See `.env.example`.
+- Never commit `.env`.
+- Never paste secrets into chat, issues or logs.
+- Kill-switch a provider with `ULTRON_PROVIDER_KILL_SWITCH=<id>[,<id>]` and restart. The
+  Phase 4 admin console makes this live.

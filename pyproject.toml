@@ -1,0 +1,37 @@
+[project]
+name = "ultron-ai"
+version = "0.0.1"
+description = "ULTRON AI — Career, Learning, and Real-Time Interview Intelligence Platform"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: requires the local PostgreSQL + pgvector container",
+    "e2e: browser tests (Playwright); run with `pytest e2e`",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["backend/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**" = ["S105", "S106"]
+"e2e/**" = ["S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "backend"
+packages = ["app"]
+plugins = ["pydantic.mypy"]

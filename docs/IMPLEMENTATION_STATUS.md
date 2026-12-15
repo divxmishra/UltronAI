@@ -1,0 +1,250 @@
+# Implementation status
+
+**Statuses:**
+- Not started
+- In progress
+- Implemented: code exists
+- Tested: automated tests pass
+- Verified: tested plus manual check on the target devices
+
+A requirement is "Verified" only with recorded evidence. Section numbers refer to CLAUDE.md.
+"Ph" is the phase that delivers the requirement.
+
+**Current phase:** Phase 1, text-first vertical slice. Phase 0 was approved on 2026-12-16.
+**Public deployment:** blocked until the Phase 6 gate.
+
+---
+
+## Phase log
+
+### Phase 0: Repository audit and foundation (2026-12-15)
+
+**Scope:**
+- Audit.
+- Python 3.12 environment.
+- FastAPI skeleton.
+- Configuration and secrets.
+- Logging, errors and security headers.
+- Health checks.
+- PostgreSQL + pgvector via Compose.
+- Alembic baseline.
+- Provider registry gate.
+- Design tokens and landing page.
+- Supporting pages.
+- PWA manifest and icons.
+- Test harness (pytest, Playwright, axe).
+- Lint and type checks.
+- CI workflow.
+- Documentation and decision records.
+
+**Tests run (2026-12-15, Windows 11, Python 3.12.10, Edge headless):**
+
+| Suite | Result |
+|---|---|
+| `pytest` (backend, incl. integration against the local DB) | **44 passed**, 0 failed, 0 skipped |
+| `pytest e2e` (23 browser tests incl. axe in both themes) | **23 passed** |
+| `ruff check` / `ruff format --check` | pass |
+| `mypy --strict` (18 files) | pass |
+| `pip-audit -r requirements.txt` | **No known vulnerabilities found** |
+| Secret scan (the real `.env` values searched in every file git would add) | **None found**; `.env`, `.venv`, artifacts excluded |
+| Manual: Android phone over LAN | **not run** (needs the developer's phone) |
+| Firefox | **not run** (browser not downloaded) |
+
+**Known issues and limitations:**
+- `/app/` is a placeholder page ("Sign-up isn't open yet") until the Phase 1 app shell.
+- The CI workflow is written but has never run, because there is no remote repository.
+- No provider is approved, so no AI features can run yet (decision 0005).
+
+---
+
+## Requirement checklist
+
+### §0 / §22: Process and repository
+| Requirement | Ph | Status | Evidence |
+|---|---|---|---|
+| Repository audit before coding | 0 | Verified | Audit delivered in chat, 2026-12-15 |
+| Git initialised, `.gitignore`, no secrets in tracked files | 0 | Tested | `.env` ignored; secret scan clean (no commit made yet) |
+| `.env.example` with placeholders only | 0 | Implemented | `.env.example` |
+| Pinned dependencies | 0 | Implemented | `requirements*.txt` |
+| Required docs present and current | 0 | Implemented | `docs/*` |
+| Decision records with evidence and dates | 0 | Implemented | `docs/decisions/0001–0006` |
+| CI: lint, type, test, audit | 0 | Implemented (never run) | `.github/workflows/ci.yml` |
+
+### §2: Locked stack
+| Requirement | Ph | Status | Evidence |
+|---|---|---|---|
+| Python 3.12 | 0 | Verified | decision 0001; `.venv` reports 3.12.10 |
+| FastAPI + Pydantic | 0 | Tested | `backend/app` |
+| SQLAlchemy + Alembic decision recorded | 0 | Tested | decision 0003; migration round-trip test |
+| PostgreSQL + pgvector (local) | 0 | Tested | `compose.dev.yml`; readiness test checks the `vector` extension |
+| HTML/CSS/ES modules, no framework, no build | 0 | Tested | `frontend/`; e2e |
+| LangGraph supervisor and specialists | 1 | Not started | |
+| LangChain where beneficial | 1 | Not started | |
+| DeepEval + deterministic tests | 1 | Not started | |
+| Modular monolith | 0 | Implemented | `docs/ARCHITECTURE.md` |
+| Approved-provider registry, kill switch, no paid fallback | 0 | Tested | `providers/registry.py`, 15 tests |
+| Provider research with evidence | 0 | In progress | decision 0005 (no approvals yet) |
+
+### §3: Navigation and structure
+| Requirement | Ph | Status |
+|---|---|---|
+| Exactly five primary destinations (sidebar on desktop, bottom bar on mobile) | 1 | Not started |
+| Profile and Settings in the account area; Admin separate and hidden | 1/4 | Not started |
+| Dashboard: next action, goal, matches, interviews, learning, approvals, honest empty states | 1 | Not started |
+| Global and contextual permission-aware search | 1–5 | Not started |
+
+### §4: UI/UX and accessibility
+| Requirement | Ph | Status | Evidence |
+|---|---|---|---|
+| Design tokens (colour, type, spacing, radius, elevation, motion, focus) | 0 | Tested | `css/tokens.css`; axe contrast checks |
+| Dark, light and system themes | 0 | Tested | theme picker e2e |
+| Mobile-first responsive layout (360–1366 px) | 0 | Tested | no horizontal scroll, above-the-fold e2e |
+| Keyboard navigation, visible focus, skip link | 0 | Tested | skip-link e2e (landing only) |
+| WCAG 2.2 AA automated checks | 0 | Tested | axe, 0 violations on 4 pages × 2 themes |
+| Reduced motion | 0 | Implemented | CSS `prefers-reduced-motion` |
+| Reusable documented components | 0 | In progress | `base.css`; app components come in Ph 1 |
+| Error states: plain language, preserve input, reference ID | 0 | In progress | API envelope done; UI in Ph 1 |
+| Contextual, dismissible, replayable walkthroughs | 1 | Not started | |
+| Visual regression for critical flows | 1 | Not started | screenshots only so far |
+
+### Landing page (developer spec, 2026-12-15)
+| Requirement | Status | Evidence |
+|---|---|---|
+| Top bar: wordmark, How It Works, Log In, Get Started Free, always visible | Tested | e2e above-the-fold at 4 widths |
+| Hero: headline, subheadline, 2 CTAs, 3 badges | Tested | e2e |
+| Live preview card (status pill, CSS waveform, question, voice/text toggle) | Implemented | screenshots reviewed |
+| 4 pillars, 3 steps, privacy strip, footer links | Tested | link-resolution e2e |
+| Copy adjusted for accuracy | Verified (approved) | decision 0006 |
+| No external JS, no fabricated numbers | Tested | CSP plus no-external-links e2e |
+| PWA manifest | Tested | manifest test |
+| Landing claims re-verified before launch | Not started (Ph 6) | decision 0006 list |
+
+### §5: Auth and onboarding (Phase 1)
+| Requirement | Status |
+|---|---|
+| Email/password with argon2id, verification, reset tokens, anti-enumeration | Not started |
+| Google sign-in (developer must create an OAuth client) | Not started |
+| Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Not started |
+| Rate limiting, reauthentication for sensitive actions, no public admin signup | Not started |
+| Adaptive onboarding (resume or manual, skippable, progress) | Not started |
+| First-use guidance (interview, Learning Hub, returning user) | Not started |
+
+### §6: Profile and resume (Phase 1)
+| Requirement | Status |
+|---|---|
+| Master profile (education statuses, skills, experience, projects, certifications, preferences) | Not started |
+| Original grading preserved; no unverified conversion | Not started |
+| Multiple resume versions; preferred resume per role | Not started |
+| PDF, DOCX, TXT, PPTX, MD upload with signature validation | Not started |
+| Extract → normalise → compare → flag → review → confirm, with provenance | Not started |
+| Declared, document-supported and corroborated evidence levels; skill confidence | Not started |
+| Interaction-derived proposals require approval | Not started |
+| Field edit and history; resume deletion removes exclusively derived facts | Not started |
+| Changes trigger match recalculation and a roadmap proposal diff | Not started (Ph 1/4) |
+
+### §7: Career Intelligence (Phase 1)
+| Requirement | Status |
+|---|---|
+| Source registry with permission evidence, health and kill switch | Not started |
+| Verified permitted job-source adapters (none verified yet) | Not started |
+| Exclusion rules (government, commission-only, unpaid full-time, fee-charging) | Not started |
+| Freshness (`posted_at`, `last_verified_at`); status separate (active, closed, expired, unknown) | Not started |
+| Deduplication | Not started |
+| Versioned role catalogue | Not started |
+| Deterministic eligibility engine (unknown stays unknown) | Not started |
+| Deterministic versioned 0–100 match score | Not started |
+| AI explanation layer separate from facts | Not started |
+| Feedback, saved jobs, manual status tracking | Not started |
+
+### §8: Goals and roadmaps (Phase 4)
+| Requirement | Status |
+|---|---|
+| Multiple goals, one primary, shared foundations | Not started (goals in Ph 1) |
+| Evidence-based roadmap with tasks (objective … assessment) | Not started |
+| Verified free resources, no fabricated links | Not started |
+| Scheduling, missed-task recovery, approval diffs | Not started |
+| Learning progress vs demonstrated proficiency vs confirmed skill | Not started |
+
+### §9: Interview Studio (text: Phase 1; voice: Phase 2)
+| Requirement | Status |
+|---|---|
+| Types (HR, technical, project, behavioural, mixed, custom); durations 5–45 min | Not started |
+| Plan before start; adaptive follow-ups within backend-enforced limits | Not started |
+| Strict mode (no hints) by default; coaching separate | Not started |
+| Server-authoritative state machine; idempotent events | Not started |
+| Pause, resume and reload recovery; network failure never penalised | Not started |
+| Skips are unanswered, not wrong; irrelevant answer gets one retry | Not started |
+| Versioned rubrics; separate correctness, reasoning, completeness, communication, delivery | Not started |
+| Report with evidence, uncertainty, dispute and reassessment | Not started |
+| Voice: consent, readiness check, STT confidence, correction, interruptible TTS, text fallback | Not started (Ph 2) |
+| No raw audio retention; no accent, personality or psychological scoring | Not started (Ph 2) |
+| Communication coaching and practice modes | Not started (Ph 2) |
+
+### §10: Learning Hub (Phase 3)
+| Requirement | Status |
+|---|---|
+| Secure upload and ingestion pipeline with visible status | Not started |
+| Selected-document-only answers, clickable citations, abstention, conflicts | Not started |
+| Summaries, quizzes, history, weak topics | Not started |
+| Prompt-injection defences; per-user isolation | Not started |
+| Full deletion propagation | Not started |
+
+### §11–13: Agents, providers, email
+| Requirement | Ph | Status |
+|---|---|---|
+| Supervisor and 8 specialist graphs with typed contracts | 1–4 | Not started |
+| Durable checkpoints with ownership, minimised content | 1 | Not started |
+| Central quota controller, circuit breakers, bounded retries | 1 | Not started |
+| Observability (run ID, latency, provider, error category; redacted) | 1 | Not started |
+| Optional BYOK, encrypted at rest | 5 | Not started |
+| Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Not started |
+
+### §14: Code execution
+| Requirement | Status | Evidence |
+|---|---|---|
+| Disabled by default; cannot be enabled by config | Tested | `test_code_execution_cannot_be_enabled` |
+
+### §16: Security and privacy
+See `docs/SECURITY.md` for the per-control status. Phase 0 baseline: Tested.
+Ownership, auth, uploads, export, deletion, retention and incidents: Not started (Ph 1–5).
+
+### §17: Admin Console (Phase 4)
+Overview, users, providers, job sources, security, system health, feedback, granular role-based
+access, audit. All Not started.
+
+### §18: Infrastructure
+| Requirement | Ph | Status |
+|---|---|---|
+| Lightweight local dev (only the DB container; memory-capped) | 0 | Tested (DB ~47 MiB) |
+| Postgres-backed job queue | 1/3 | Not started |
+| Production hosting decision (OCI or alternative) | 5–6 | Not started |
+| Backups, restore drill, deletion ledger | 5 | Not started |
+| Deployment automation and rollback | 5 | Not started |
+
+### §19: PWA, offline and notifications (Phase 5)
+| Requirement | Status |
+|---|---|
+| Manifest and icons (incl. maskable) | Tested |
+| Service worker, offline shell, update handling | Not started |
+| Notifications with category controls | Not started |
+
+### §21: Testing and quality gates
+| Requirement | Status |
+|---|---|
+| Unit, API, DB and migration tests | Tested (foundation) |
+| Frontend interaction and accessibility tests | Tested (public pages) |
+| All other required regression scenarios (§21 list) | Not started; added per phase |
+
+---
+
+## Phase 0 exit criteria
+
+| Criterion | State |
+|---|---|
+| Clean reproducible local setup | Met (README; run from scratch on this machine) |
+| Baseline tests documented | Met (`docs/TESTING.md`) |
+| No secrets committed | Met: scan clean; first commit awaits developer go-ahead |
+| Windows setup documented | Met |
+| Architecture approved | Met: developer approved 2026-12-16 (incl. decision 0006 landing copy) |
+
+**Phase 0: complete (2026-12-16).**

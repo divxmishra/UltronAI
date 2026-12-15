@@ -1,0 +1,38 @@
+# Decision log
+
+Full records live in `docs/decisions/`. Each one has the question, options, evidence URLs with
+dates, the decision, limitations and a revisit trigger.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](decisions/0001-python-3.12-runtime.md) | Python 3.12.10 locally (last Windows installer), patched 3.12 image in containers | Accepted |
+| [0002](decisions/0002-frontend-without-build-step.md) | HTML/CSS/ES modules, no build, strict CSP, system fonts | Accepted |
+| [0003](decisions/0003-data-access-layer.md) | SQLAlchemy 2 (sync) + psycopg 3 + Alembic | Accepted |
+| [0004](decisions/0004-local-database-docker.md) | Local Postgres 17 + pgvector 0.8.7 in Docker, memory-capped, loopback only | Accepted (local) |
+| [0005](decisions/0005-llm-and-embedding-providers.md) | Provider research: Groq + local e5-small are candidates; Gemini free and Cerebras rejected | Research only, none approved |
+| [0006](decisions/0006-landing-page-copy.md) | Landing copy adjusted for accuracy and audience | Accepted |
+
+## Open verification tasks (CLAUDE.md §25)
+
+| # | Topic | Needed by | State |
+|---|---|---|---|
+| 1 | OCI Always Free eligibility and capacity | Phase 6 | Not started |
+| 2 | Production database hosting | Phase 5 | Not started |
+| 3 | Independent backup destination | Phase 5 | Not started |
+| 4 | LLM providers | Phase 1 | Research done (0005), needs account check and benchmark |
+| 5 | Embedding providers | Phase 3 | Research done (0005), needs benchmark |
+| 6 | Speech-to-text providers | Phase 2 | Groq Whisper noted as a candidate; not benchmarked |
+| 7 | Text-to-speech providers | Phase 2 | Not started (Groq TTS models are preview only, so excluded) |
+| 8 | Email provider | Phase 1 (local: Mailpit) / Phase 5 (production) | Local capture planned |
+| 9 | Job sources | Phase 1 | Not started; framework first, no source enabled without evidence |
+| 10 | Code execution | — | Disabled. `Settings.code_execution_enabled` is hard-wired to False |
+| 11 | Browser support | Phase 2/5 | Landing verified on headless Edge (Chromium) only |
+| 12 | Legal and privacy review (India) | Phase 6 | Not started |
+
+## Planned decisions (made when the phase needs them)
+- Background job queue: PostgreSQL-backed (`FOR UPDATE SKIP LOCKED`). Phase 1 resume extraction
+  or Phase 3 ingestion, whichever comes first.
+- Password hashing: argon2id (`argon2-cffi`). Phase 1.
+- Sessions: server-side session table, HttpOnly/Secure/SameSite=Lax cookie, double-submit CSRF
+  token. Phase 1.
+- LangGraph checkpointer: Postgres-backed. Phase 1 interview runtime.

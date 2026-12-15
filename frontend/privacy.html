@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy &amp; Data Controls — ULTRON AI</title>
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <script src="/js/core/theme-init.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <script type="module" src="/js/pages/landing.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <nav class="container topbar__inner" aria-label="Primary">
+      <a class="brand" href="/" aria-label="ULTRON AI home">
+        <img class="brand__mark" src="/icons/icon.svg" alt="" width="28" height="28">
+        <span class="brand__name">ULTRON <span class="brand__ai">AI</span></span>
+      </a>
+      <ul class="topbar__links" role="list">
+        <li><a class="btn btn--secondary btn--sm" href="/app/#/login">Log In</a></li>
+        <li><a class="btn btn--primary btn--sm" href="/app/#/register">Get Started Free</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="container page">
+    <h1>Privacy &amp; Data Controls</h1>
+    <p>A summary of how ULTRON AI handles your data. The full privacy notice will be published before public launch.</p>
+
+    <h2>What we never do</h2>
+    <ul>
+      <li>Store raw interview audio. It is used for transcription and then discarded.</li>
+      <li>Use your resume, transcripts or documents to train AI models.</li>
+      <li>Show your private content to administrators by default.</li>
+      <li>Apply to jobs or contact employers for you.</li>
+    </ul>
+
+    <h2>AI providers</h2>
+    <p>Some features send text or audio to an external AI provider. We only use providers that do not train on your data, and we tell you which provider a feature uses before data is sent.</p>
+
+    <h2>Your controls</h2>
+    <ul>
+      <li>Review and approve every change to your profile and roadmap.</li>
+      <li>Export your data in portable formats.</li>
+      <li>Delete individual items or your whole account.</li>
+    </ul>
+
+    <h2>Deletion and backups</h2>
+    <p>Deleting removes data from the live system right away. Encrypted backups expire on a fixed schedule, and deleted data is not restored from them.</p>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <ul class="footer__links" role="list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/browsers.html">Supported Browsers</a></li>
+      </ul>
+      <fieldset class="segmented" data-theme-picker>
+        <legend class="visually-hidden">Theme</legend>
+        <label><input type="radio" name="theme" value="system"><span>System</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+      </fieldset>
+    </div>
+  </footer>
+</body>
+</html>
