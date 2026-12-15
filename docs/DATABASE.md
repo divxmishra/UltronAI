@@ -9,6 +9,7 @@
 | Rev | Purpose |
 |---|---|
 | 0001 | Baseline: `CREATE EXTENSION vector` |
+| 0002 | `users` (case-insensitive unique email), `auth_identities`, `user_sessions` (token and CSRF hashes only), `one_time_tokens` (hash, expiry, single-use, sign-up-bound password hash), `rate_limit_buckets`, `security_events`, `email_deliveries` (no bodies) |
 
 Commands (from the repository root):
 
@@ -17,6 +18,8 @@ Commands (from the repository root):
 .venv\Scripts\alembic -c backend\alembic.ini current
 .venv\Scripts\alembic -c backend\alembic.ini revision -m "describe change" --autogenerate
 ```
+
+Tests run against a separate `ultron_test` database. It is created and migrated automatically, and its tables are emptied after each integration test, so your dev data is never touched.
 
 ## Rules
 - Each migration is reviewed by hand and tested with upgrade, downgrade and upgrade on a scratch

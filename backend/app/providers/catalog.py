@@ -16,6 +16,24 @@ _RESEARCHED_ON = date(2026, 12, 15)
 
 CATALOG: tuple[ProviderEntry, ...] = (
     ProviderEntry(
+        id="smtp-local-capture",
+        name="Local SMTP capture (Mailpit)",
+        capabilities=frozenset({Capability.EMAIL}),
+        status=Status.APPROVED,
+        cost=Cost.FREE,
+        privacy=PrivacyReview(
+            trains_on_inputs=False,
+            default_retention="in-memory/local container only; nothing leaves the machine",
+            processing_region="developer machine",
+            passed=True,
+        ),
+        decision_record="docs/decisions/0007-email-delivery.md",
+        evidence_date=date(2026, 12, 16),
+        runs_locally=True,
+        production_allowed=False,
+        notes="Captures mail locally for development and tests. Never delivers to real inboxes.",
+    ),
+    ProviderEntry(
         id="groq",
         name="GroqCloud",
         capabilities=frozenset({Capability.LLM, Capability.STT}),

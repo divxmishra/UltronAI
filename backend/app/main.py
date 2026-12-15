@@ -43,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None if settings.is_production else "/api/openapi.json",
     )
+    app.state.settings = settings
     register_error_handlers(app)
     app.include_router(api_router)
 

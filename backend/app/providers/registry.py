@@ -65,6 +65,7 @@ class ProviderEntry:
     decision_record: str
     evidence_date: date
     runs_locally: bool = False
+    production_allowed: bool = True  # False for development-only tools (e.g. mail capture)
     credential_setting: str | None = None  # Settings attribute holding the API key
     notes: str = ""
     models: tuple[str, ...] = field(default_factory=tuple)
@@ -92,6 +93,8 @@ def why_not_usable(entry: ProviderEntry, settings: Settings) -> str | None:
         return "disabled by kill switch"
     if entry.status is not Status.APPROVED:
         return f"status is {entry.status.value}"
+    if settings.is_production and not entry.production_allowed:
+        return "development-only provider"
     if entry.cost is not Cost.FREE:
         return f"cost is {entry.cost.value}; paid usage is not permitted"
     if not entry.privacy.passed or entry.privacy.trains_on_inputs is not False:

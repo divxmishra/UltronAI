@@ -39,6 +39,11 @@ def _session_factory() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), autoflush=False, expire_on_commit=False)
 
 
+def new_session() -> Session:
+    """A standalone session for background work (caller closes it, e.g. `with new_session()`)."""
+    return _session_factory()()
+
+
 def get_db() -> Iterator[Session]:
     """FastAPI dependency: one session per request, always closed."""
     session = _session_factory()()

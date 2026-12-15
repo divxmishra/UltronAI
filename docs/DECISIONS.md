@@ -11,6 +11,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0004](decisions/0004-local-database-docker.md) | Local Postgres 17 + pgvector 0.8.7 in Docker, memory-capped, loopback only | Accepted (local) |
 | [0005](decisions/0005-llm-and-embedding-providers.md) | Provider research: Groq + local e5-small are candidates; Gemini free and Cerebras rejected | Research only, none approved |
 | [0006](decisions/0006-landing-page-copy.md) | Landing copy adjusted for accuracy and audience | Accepted |
+| [0007](decisions/0007-email-delivery.md) | SMTP adapter; local capture (dev-only); ledger without bodies; bounded retries | Accepted (dev); production provider open |
 
 ## Open verification tasks (CLAUDE.md §25)
 
@@ -32,7 +33,6 @@ dates, the decision, limitations and a revisit trigger.
 ## Planned decisions (made when the phase needs them)
 - Background job queue: PostgreSQL-backed (`FOR UPDATE SKIP LOCKED`). Phase 1 resume extraction
   or Phase 3 ingestion, whichever comes first.
-- Password hashing: argon2id (`argon2-cffi`). Phase 1.
-- Sessions: server-side session table, HttpOnly/Secure/SameSite=Lax cookie, double-submit CSRF
-  token. Phase 1.
+- Google sign-in: needs a Google Cloud OAuth client created by the developer. Until then the
+  endpoint answers `503 feature_unavailable`.
 - LangGraph checkpointer: Postgres-backed. Phase 1 interview runtime.

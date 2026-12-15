@@ -1,12 +1,63 @@
 from __future__ import annotations
 
+import os
+import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 from app.core.config import Environment, Settings, get_settings
-from app.main import create_app
+from app.providers.email_smtp import OutgoingEmail
+
+TEST_DB_NAME = "ultron_test"
+_DB_READY = False
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Point the whole test run at a dedicated, freshly migrated database."""
+    global _DB_READY
+    base_url = get_settings().database_url.get_secret_value()
+    if not base_url:
+        return
+    url = make_url(base_url)
+    try:
+        admin = create_engine(
+            url, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3}
+        )
+        with admin.connect() as conn:
+            exists = conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": TEST_DB_NAME}
+            ).scalar()
+            if not exists:
+                conn.execute(text(f'CREATE DATABASE "{TEST_DB_NAME}"'))
+        admin.dispose()
+    except Exception:
+        return  # integration tests will skip as BLOCKED
+    test_url = url.set(database=TEST_DB_NAME).render_as_string(hide_password=False)
+    os.environ["ULTRON_DATABASE_URL"] = test_url
+    get_settings.cache_clear()
+    from app.db import session as db_session
+
+    db_session.get_engine.cache_clear()
+    db_session._session_factory.cache_clear()
+
+    from alembic import command
+    from alembic.config import Config
+
+    command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+    _DB_READY = True
+
+
+@pytest.fixture(scope="session")
+def require_database() -> None:
+    if not _DB_READY:
+        pytest.skip(
+            "BLOCKED: local PostgreSQL not reachable (docker compose -f compose.dev.yml up -d db)"
+        )
 
 
 @pytest.fixture
@@ -17,28 +68,54 @@ def settings() -> Settings:
         database_url=base.database_url,
         allowed_hosts=["testserver", "localhost", "127.0.0.1"],
         secret_key="test-secret-key-that-is-long-enough-123456",  # type: ignore[arg-type]
+        public_base_url="http://testserver",
     )
 
 
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
+    from app.main import create_app
+
     with TestClient(create_app(settings)) as c:
         yield c
 
 
-def _database_reachable() -> bool:
-    from app.db.session import check_database
+@pytest.fixture
+def clean_db(require_database: None) -> Iterator[None]:
+    """Empty every application table after the test."""
+    yield
+    from app.db.base import Base
+    from app.db.models import auth_models  # noqa: F401
+    from app.db.session import get_engine
 
-    try:
-        check_database()
-    except Exception:
-        return False
-    return True
+    tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
+    with get_engine().begin() as conn:
+        conn.execute(text(f"TRUNCATE {tables} CASCADE"))
 
 
-@pytest.fixture(scope="session")
-def require_database() -> None:
-    if not _database_reachable():
-        pytest.skip(
-            "BLOCKED: local PostgreSQL not reachable (docker compose -f compose.dev.yml up -d db)"
-        )
+class Outbox:
+    def __init__(self) -> None:
+        self.messages: list[OutgoingEmail] = []
+
+    def send(self, message: OutgoingEmail) -> None:
+        self.messages.append(message)
+
+    def to(self, address: str) -> list[OutgoingEmail]:
+        return [m for m in self.messages if m.to == address]
+
+    def last_token(self, address: str) -> str:
+        for m in reversed(self.to(address)):
+            found = re.search(r"token=([A-Za-z0-9_\-]+)", m.text)
+            if found:
+                return found.group(1)
+        raise AssertionError(f"no token email for {address}")
+
+
+@pytest.fixture
+def outbox() -> Iterator[Outbox]:
+    from app.domains.email import service as email_service
+
+    box = Outbox()
+    email_service.set_sender_factory(lambda: box)
+    yield box
+    email_service.reset_sender_factory()

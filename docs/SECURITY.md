@@ -23,15 +23,27 @@ test. Everything else is a plan.
 | Provider gate: no paid, trial, unapproved, possibly-training or killed provider | `providers/registry.py` | `test_provider_registry.py` |
 | DB bound to loopback; dev credentials generated, `.env` git-ignored | `compose.dev.yml`, `.gitignore` | manual check |
 | OpenAPI and docs disabled in production | `main.py` | Phase 5 production-config test |
+| **Phase 1:** argon2id passwords (RFC 9106 profile), rehash on login | `auth/security.py` | `test_no_secrets_stored_in_plaintext` |
+| Password policy: length 10–128, common-password and email checks, no composition rules | `auth/security.py` | `test_weak_password_rejected_without_echo` |
+| Server-side sessions: only SHA-256 token hashes stored; absolute 30 d, idle 7 d expiry | `auth/service.py` | `test_expired_and_idle_sessions_rejected` |
+| Cookies HttpOnly, SameSite=Lax, path=/; Secure plus `__Host-` prefix in production | `auth/deps.py` | `test_session_cookie_flags`, `test_production_uses_secure_host_prefixed_cookies` |
+| CSRF on all state-changing `/api/v1` routes, bound to the session after login | `auth/deps.py` | `test_state_change_requires_csrf`, `test_pre_login_csrf_token_invalid_after_login` |
+| No account enumeration (register, login, resend, forgot); argon2 runs even for unknown emails | `auth/service.py` | `test_register_existing_account_is_indistinguishable`, `test_login_failures_are_identical` |
+| Account pre-hijacking blocked: sign-up password bound to the latest verification token | `auth/service.py` | `test_account_pre_hijacking_prevented` |
+| Single-use, expiring verify (24 h) and reset (1 h) tokens, hash-only, sent in the URL fragment | `auth/service.py` | `test_verification_link_is_single_use`, `test_password_reset_flow` |
+| Reset and password change revoke other sessions | `auth/service.py` | `test_password_reset_flow`, `test_change_password_requires_current_and_revokes_others` |
+| DB-backed rate limits per anonymised IP and account (counted even when the request fails) | `auth/rate_limit.py` | `test_login_rate_limited_per_account` |
+| Reauthentication window (10 min) for sensitive actions | `auth/deps.py` | `test_reauthentication` |
+| Session ownership: you can only list or revoke your own | `auth/router.py` | `test_sessions_list_and_cross_user_revocation_blocked` |
+| Temporary account restriction blocks existing and new sessions | `auth/deps.py` | `test_restricted_account_cannot_sign_in` |
+| Security events with anonymised metadata (no raw IPs, emails or secrets) | `auth/service.py` | `test_no_secrets_stored_in_plaintext` |
 
 ## Planned (by phase)
-- **Phase 1:**
-  - argon2id password hashing.
-  - Server-side sessions (HttpOnly, Secure, SameSite cookies) and CSRF double-submit.
-  - Rate limiting and anti-enumeration responses.
-  - Email verification and single-use expiring reset tokens.
-  - Ownership checks on every object, with cross-user regression tests.
+- **Phase 1 (remaining):**
+  - Google sign-in once an OAuth client exists.
+  - Ownership checks on every new object type, with cross-user regression tests.
   - Upload signature validation and size limits.
+  - Trusted-proxy client IP once a reverse proxy exists.
 - **Phase 2:** WebSocket authentication and authorisation, an event schema with idempotency keys.
 - **Phase 3:**
   - Document sandboxing: no macros or active content, decompression limits.

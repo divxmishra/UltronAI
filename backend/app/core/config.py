@@ -48,9 +48,31 @@ class Settings(BaseSettings):
     )
     frontend_dir: Path = REPO_ROOT / "frontend"
 
+    # Absolute base URL used in emailed links (verification, password reset).
+    public_base_url: str = "http://127.0.0.1:8000"
+
+    # Sessions
+    session_absolute_days: int = Field(default=30, ge=1, le=90)
+    session_idle_days: int = Field(default=7, ge=1, le=30)
+    reauth_window_minutes: int = Field(default=10, ge=1, le=60)
+
+    # Outbound email (SMTP). Development default: local Mailpit capture (compose `mail` profile).
+    smtp_host: str = "127.0.0.1"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_starttls: bool = False
+    email_from: str = "ULTRON AI <no-reply@ultron.local>"
+
     # Provider controls (see app.providers.registry).
     provider_kill_switch: Annotated[list[str], NoDecode] = Field(default_factory=list)
     groq_api_key: SecretStr = SecretStr("")
+
+    @property
+    def cookie_secure(self) -> bool:
+        # Secure cookies require HTTPS. Development and tests run over plain HTTP on
+        # loopback/LAN, so they're only enforced in production (where TLS is mandatory).
+        return self.environment is Environment.PRODUCTION
 
     # Untrusted code execution is disabled and cannot be enabled by configuration
     # until an isolated executor is approved (CLAUDE.md §14).
@@ -81,6 +103,8 @@ class Settings(BaseSettings):
                 raise ValueError("ULTRON_DATABASE_URL is required in production")
             if "*" in self.allowed_hosts:
                 raise ValueError("wildcard ULTRON_ALLOWED_HOSTS is not allowed in production")
+            if not self.public_base_url.startswith("https://"):
+                raise ValueError("ULTRON_PUBLIC_BASE_URL must use https in production")
         return self
 
     @property

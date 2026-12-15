@@ -86,8 +86,11 @@ def test_wrong_capability_rejected() -> None:
         _registry(_entry()).require_usable("p1", Capability.TTS)
 
 
-def test_catalog_has_no_approved_provider_in_phase0() -> None:
-    assert all(e.status is not Status.APPROVED for e in CATALOG)
+def test_no_external_provider_is_approved_yet() -> None:
+    # Only local, development-only tools are approved until external research completes
+    # (docs/decisions/0005, 0007). Update this test when an approval decision is recorded.
+    approved = [e for e in CATALOG if e.status is Status.APPROVED]
+    assert all(e.runs_locally and not e.production_allowed for e in approved)
 
 
 def test_catalog_entries_reference_decision_records() -> None:

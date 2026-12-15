@@ -122,10 +122,11 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 ### §5: Auth and onboarding (Phase 1)
 | Requirement | Status |
 |---|---|
-| Email/password with argon2id, verification, reset tokens, anti-enumeration | Not started |
-| Google sign-in (developer must create an OAuth client) | Not started |
-| Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Not started |
-| Rate limiting, reauthentication for sensitive actions, no public admin signup | Not started |
+| Email/password with argon2id, verification, reset tokens, anti-enumeration | Tested (API, 26 tests); UI not started |
+| Google sign-in (developer must create an OAuth client) | Blocked: endpoint returns 503 until an OAuth client exists |
+| Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Tested (API); UI not started |
+| Rate limiting, reauthentication for sensitive actions, no public admin signup | Tested (API); there is no admin signup route |
+| Email delivery: local capture, idempotent, bounded retries (decision 0007) | Tested; production provider not selected |
 | Adaptive onboarding (resume or manual, skippable, progress) | Not started |
 | First-use guidance (interview, Learning Hub, returning user) | Not started |
 
@@ -197,7 +198,7 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Central quota controller, circuit breakers, bounded retries | 1 | Not started |
 | Observability (run ID, latency, provider, error category; redacted) | 1 | Not started |
 | Optional BYOK, encrypted at rest | 5 | Not started |
-| Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Not started |
+| Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Tested |
 
 ### §14: Code execution
 | Requirement | Status | Evidence |
