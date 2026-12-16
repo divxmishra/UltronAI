@@ -1367,3 +1367,49 @@ select.input {
   border-left-color: var(--c-accent);
   background: color-mix(in srgb, var(--c-accent) 8%, transparent);
 }
+
+/* ---------- Interview voice ---------- */
+.iv-voice__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.iv-voice__interim {
+  min-height: 1.5em;
+  color: var(--c-text-muted);
+  font-style: italic;
+}
+
+.iv-voice__status {
+  font-size: var(--fs-sm);
+}
+
+.iv-voice__rate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.iv-meter {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--c-surface-2);
+  overflow: hidden;
+}
+
+.iv-meter__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--c-accent);
+  transition: width 80ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iv-meter__fill {
+    transition: none;
+  }
+}

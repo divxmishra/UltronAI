@@ -444,7 +444,7 @@ def test_delete_session(client: TestClient, outbox: Outbox) -> None:
 def test_options_and_validation(client: TestClient, outbox: Outbox) -> None:
     t = register_and_verify(client, outbox, "i18@example.com")
     o = client.get(f"{API}/interviews/options").json()
-    assert o["voice_available"] is False
+    assert "stays on your device" in o["voice_note"]
     assert o["durations"] == [5, 10, 15, 30, 45]
     bad = _req(
         client, t, "POST", "/interviews", {"role_title": "X", "kind": "hr", "duration_minutes": 7}
@@ -453,7 +453,11 @@ def test_options_and_validation(client: TestClient, outbox: Outbox) -> None:
     voice = _req(
         client, t, "POST", "/interviews", {"role_title": "X", "kind": "hr", "mode": "voice"}
     )
-    assert voice.status_code == 422
+    assert voice.status_code == 201  # preferred input mode; audio never reaches the server
+    bad_mode = _req(
+        client, t, "POST", "/interviews", {"role_title": "X", "kind": "hr", "mode": "phone"}
+    )
+    assert bad_mode.status_code == 422
     none = _req(client, t, "POST", "/interviews", {"kind": "hr"})
     assert none.status_code == 422
     custom = _req(
@@ -483,3 +487,57 @@ def test_session_from_goal_uses_goal_role(client: TestClient, outbox: Outbox) ->
     t2 = register_and_verify(client, outbox, "i20@example.com")
     r = _req(client, t2, "POST", "/interviews", {"goal_id": g["id"], "kind": "hr"})
     assert r.status_code == 404
+
+
+def test_voice_answers_record_mode_and_never_lower_assessment(
+    client: TestClient, outbox: Outbox
+) -> None:
+    t, s = _setup(client, outbox, "i21@example.com", max_followups=0, mode="voice")
+    assert s["mode"] == "voice"
+    _ev(client, t, s["id"], "start")
+    _ev(
+        client,
+        t,
+        s["id"],
+        "answer",
+        question_index=0,
+        text=LONG,
+        input_mode="voice",
+        stt_confidence=0.41,
+    )
+    _ev(
+        client,
+        t,
+        s["id"],
+        "answer",
+        question_index=1,
+        text=LONG,
+        input_mode="text",
+        stt_confidence=0.9,
+    )
+    _ev(client, t, s["id"], "end", confirm=True)
+    turns = client.get(f"{API}/interviews/{s['id']}/report").json()["report"]["turns"]
+    v, x = turns[0], turns[1]
+    assert (v["input_mode"], v["stt_confidence"]) == ("voice", 0.41)
+    assert any("never lowers a score" in n for n in v["notes"])
+    assert (x["input_mode"], x["stt_confidence"]) == ("text", None)  # ignored for typed text
+    # Same words → same measured coverage, whatever the input mode.
+    if v["coverage"] is not None or x["coverage"] is not None:
+        assert v["coverage"] == x["coverage"] or v["topic"] != x["topic"]
+    assert "audio" not in str(turns).lower()
+
+
+def test_confidence_is_bounded(client: TestClient, outbox: Outbox) -> None:
+    t, s = _setup(client, outbox, "i22@example.com")
+    _ev(client, t, s["id"], "start")
+    r = _ev(
+        client,
+        t,
+        s["id"],
+        "answer",
+        question_index=0,
+        text=LONG,
+        input_mode="voice",
+        stt_confidence=1.7,
+    )
+    assert r.status_code == 422

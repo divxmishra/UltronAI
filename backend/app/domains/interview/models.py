@@ -129,6 +129,10 @@ class InterviewTurn(UUIDPk, Timestamps, Base):
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paused_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0)
     answer_seconds: Mapped[float | None] = mapped_column(Float)
+    # How the main answer was given. Speech is recognised on the user's device; only the
+    # (user-correctable) text reaches the server. Raw audio is never sent or stored.
+    input_mode: Mapped[str | None] = mapped_column(String(8))  # text | voice
+    stt_confidence: Mapped[float | None] = mapped_column(Float)
 
     __table_args__ = (
         Index("uq_interview_turns_session_index", "session_id", "index", unique=True),

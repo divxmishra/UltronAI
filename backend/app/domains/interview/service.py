@@ -120,7 +120,7 @@ def create_session(db: Session, user_id: uuid.UUID, body: Any) -> InterviewSessi
         difficulty=body.difficulty,
         duration_minutes=body.duration_minutes,
         language=body.language,
-        mode="text",
+        mode=body.mode,
         strict=body.strict,
         max_followups=body.max_followups,
         topics=list(body.topics),
@@ -406,7 +406,9 @@ def apply_event(
         turn = _current(db, s)
         if turn is None or turn.status != "asked" or ev.question_index != turn.index:
             raise AppError(409, "stale", "This question has moved on. Reload to continue.")
-        outcome = _answer(db, s, turn, kind, (ev.text or "").strip(), at)
+        outcome = _answer(
+            db, s, turn, kind, (ev.text or "").strip(), at, ev.input_mode, ev.stt_confidence
+        )
         if outcome.get("advance"):
             nxt = _ask(db, s, turn.index + 1, at)
             if nxt is None:
@@ -452,8 +454,18 @@ def apply_event(
 
 
 def _answer(
-    db: Session, s: InterviewSession, turn: InterviewTurn, kind: str, text: str, at: datetime
+    db: Session,
+    s: InterviewSession,
+    turn: InterviewTurn,
+    kind: str,
+    text: str,
+    at: datetime,
+    input_mode: str = "text",
+    stt_confidence: float | None = None,
 ) -> dict[str, Any]:
+    conf = (
+        round(stt_confidence, 2) if input_mode == "voice" and stt_confidence is not None else None
+    )
     pending = (
         turn.followups[-1] if turn.followups and turn.followups[-1].get("answer") is None else None
     )
@@ -474,11 +486,15 @@ def _answer(
         return {"reminder": REMINDER}
     if pending is not None:
         pending["answer"] = text[:20000]
+        pending["input_mode"] = input_mode
+        pending["stt_confidence"] = conf
         turn.followups = list(turn.followups)  # mark JSON column dirty
         turn.draft = None
         _finish(turn, "answered", at)
         return {"advance": True}
     turn.answer = text[:20000]
+    turn.input_mode = input_mode
+    turn.stt_confidence = conf
     turn.draft = None
     fu = _followup_for(s, turn, text)
     if fu is not None:
@@ -661,7 +677,7 @@ def delete_session(db: Session, user_id: uuid.UUID, session_id: uuid.UUID) -> No
 
 def _assess(s: InterviewSession, t: InterviewTurn) -> evaluate.TurnAssessment:
     q = bank.load().questions.get(t.question_id)
-    return evaluate.assess_turn(
+    ta = evaluate.assess_turn(
         t.index,
         t.q_type,
         t.topic,
@@ -672,6 +688,19 @@ def _assess(s: InterviewSession, t: InterviewTurn) -> evaluate.TurnAssessment:
         s.language,
         [{"prompt": f["prompt"], "answer": f.get("answer") or ""} for f in t.followups],
     )
+    ta = _with_input(ta, t)
+    return ta
+
+
+def _with_input(ta: evaluate.TurnAssessment, t: InterviewTurn) -> evaluate.TurnAssessment:
+    ta.input_mode = t.input_mode
+    ta.stt_confidence = t.stt_confidence
+    if t.input_mode == "voice" and t.stt_confidence is not None and t.stt_confidence < 0.6:
+        ta.notes.append(
+            "Speech recognition was unsure about parts of this answer. It's assessed as the "
+            "text you submitted; recognition quality never lowers a score."
+        )
+    return ta
 
 
 def _conditions(s: InterviewSession) -> dict[str, Any]:
@@ -931,8 +960,9 @@ def setup_options(db: Session, user_id: uuid.UUID) -> dict[str, Any]:
         "languages": [{"code": k, "label": v} for k, v in LANGUAGES.items()],
         "topics": topics,
         "has_projects": bool(projects),
-        "voice_available": False,
-        "voice_note": "Voice interviews arrive once a speech provider passes our privacy review.",
+        # Voice runs only with on-device recognition in the browser; the page checks support.
+        "voice_note": "Voice needs on-device speech recognition (recent Chrome on a computer). "
+        "Your audio stays on your device; only the text you submit is saved.",
         "bank_version": qb.version,
         "bank_review_state": qb.review_state,
     }

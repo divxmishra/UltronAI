@@ -157,6 +157,9 @@ class TurnAssessment:
     topic: str
     status: str  # answered | skipped | unanswered
     answer: str | None = None
+    input_mode: str | None = None  # text | voice
+    stt_confidence: float | None = None
+    notes: list[str] = field(default_factory=list)
     followups: list[dict[str, str]] = field(default_factory=list)
     key_points: list[dict[str, Any]] = field(default_factory=list)
     coverage: float | None = None

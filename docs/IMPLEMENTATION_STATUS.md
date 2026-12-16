@@ -10,7 +10,7 @@
 A requirement is "Verified" only with recorded evidence. Section numbers refer to CLAUDE.md.
 "Ph" is the phase that delivers the requirement.
 
-**Current phase:** Phase 1, text-first vertical slice. Phase 0 was approved on 2026-12-16.
+**Current phase:** Phase 2, voice interview (Phase 1 items blocked on the developer are listed below). Phase 0 was approved on 2026-12-16.
 **Public deployment:** blocked until the Phase 6 gate.
 
 ---
@@ -220,6 +220,22 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Scheduling, missed-task recovery, approval diffs | Not started |
 | Learning progress vs demonstrated proficiency vs confirmed skill | Not started |
 
+### Phase 2, slice 1: on-device voice and provider guard (2026-12-16)
+
+**Scope:** provider guard (`app/providers/guard.py`): registry gate → circuit breaker → DB-backed quotas and per-user fair use → bounded retries; metadata-only usage records (migration 0007). Interview voice mode with browser on-device recognition (`processLocally = true`) and local read-aloud voices; consent, mic check with level meter, editable transcript, interruptible read-aloud, speed control, language-pack install, text fallback; answers record `input_mode` and STT confidence (migration 0008). Registry entry `browser-on-device-speech` (browser-only; the server never calls it). Decision 0011.
+
+| Suite | Result |
+|---|---|
+| `pytest` (backend, full) | **190 passed** (incl. 11 guard tests, 2 new voice tests) |
+| `pytest e2e` (full, Playwright Chromium) | **50 passed** |
+| `pytest e2e/test_app_voice.py` (Edge and Chromium) | **2 passed** (scripted on-device recogniser + fake mic: consent, mic check, dictation with `processLocally`, edit, submit, no mic after reload, report note; cloud-only browser → text fallback) |
+| ruff, ruff format, mypy | clean |
+| Manual: real Chrome microphone, Hindi/Hinglish, Android | **not run** |
+
+**Known issues:** works on desktop Chrome 139+ only; other browsers (incl. Android) get text mode. Recognition quality is not benchmarked. `provider_usage.user_id` has no foreign key, so account deletion (Ph 5) must purge it explicitly.
+
+---
+
 ### §9: Interview Studio (text: Phase 1; voice: Phase 2)
 | Requirement | Status |
 |---|---|
@@ -232,8 +248,8 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Versioned rubrics; separate correctness, reasoning, completeness, communication, delivery | Partial: `baseline-v1` measures key-point coverage + delivery only; correctness/reasoning/completeness shown as **not assessed** until an LLM evaluator is approved |
 | Report with evidence, uncertainty, dispute and reassessment | Tested (original kept; reassessments stored separately) |
 | Compare only same role/type/language, difficulty ±1, same rubric | Tested |
-| Voice: consent, readiness check, STT confidence, correction, interruptible TTS, text fallback | Not started (Ph 2, blocked on provider approval) |
-| No raw audio retention; no accent, personality or psychological scoring | Not started (Ph 2); text evaluator has no such signals |
+| Voice: consent, readiness check, STT confidence, correction, interruptible TTS, text fallback | Tested with a scripted recogniser (decision 0011, on-device only); real-device check pending |
+| No raw audio retention; no accent, personality or psychological scoring | Tested: audio never leaves the browser; only text, mode and confidence are stored; low confidence adds a note and never lowers a score |
 | Communication coaching and practice modes | Partial: delivery signals in report; dedicated practice modes Ph 2 |
 
 ### §10: Learning Hub (Phase 3)
@@ -251,8 +267,8 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 |---|---|---|
 | Supervisor and 8 specialist graphs with typed contracts | 1–4 | Not started |
 | Durable checkpoints with ownership, minimised content | 1 | Not started |
-| Central quota controller, circuit breakers, bounded retries | 1 | Not started |
-| Observability (run ID, latency, provider, error category; redacted) | 1 | Not started |
+| Central quota controller, circuit breakers, bounded retries | 1 | Tested (guard; no AI provider approved yet, so nothing is called) |
+| Observability (run ID, latency, provider, error category; redacted) | 1 | Partial: provider calls record provider, feature, outcome, error category, latency (no content). Graph run IDs come with the first graph |
 | Optional BYOK, encrypted at rest | 5 | Not started |
 | Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Tested |
 

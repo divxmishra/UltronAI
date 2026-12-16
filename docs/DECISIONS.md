@@ -15,6 +15,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0008](decisions/0008-profile-matching-resume-queue.md) | Profile provenance, deterministic `match-v1`, rule-based resume extraction, Postgres job queue | Accepted (dev); catalogue is draft |
 | [0009](decisions/0009-text-interview-runtime.md) | Text interview state machine, rule-based planning/follow-ups, `baseline-v1` evaluator; LangGraph deferred until an LLM node exists | Accepted (dev); question bank is draft |
 | [0010](decisions/0010-learning-hub-passage-mode.md) | Learning Hub retrieval with Postgres full-text and cited passages (no generation) until an LLM/embedding provider is approved | Accepted (dev) |
+| [0011](decisions/0011-on-device-voice.md) | Interview voice with browser on-device recognition (`processLocally`) and local voices only; no audio leaves the device; no cloud fallback | Accepted (dev); manual device checks pending |
 
 ## Open verification tasks (CLAUDE.md §25)
 
@@ -25,12 +26,12 @@ dates, the decision, limitations and a revisit trigger.
 | 3 | Independent backup destination | Phase 5 | Not started |
 | 4 | LLM providers | Phase 1 | Research done (0005), needs account check and benchmark |
 | 5 | Embedding providers | Phase 3 | Research done (0005), needs benchmark |
-| 6 | Speech-to-text providers | Phase 2 | Groq Whisper noted as a candidate; not benchmarked |
-| 7 | Text-to-speech providers | Phase 2 | Not started (Groq TTS models are preview only, so excluded) |
+| 6 | Speech-to-text providers | Phase 2 | On-device browser recognition chosen (0011). Cloud STT (Groq Whisper) still only a candidate; Hindi/Hinglish not benchmarked |
+| 7 | Text-to-speech providers | Phase 2 | On-device browser voices only (0011). Groq TTS excluded (preview only) |
 | 8 | Email provider | Phase 1 (local: Mailpit) / Phase 5 (production) | Local capture planned |
 | 9 | Job sources | Phase 1 | Framework done (0008); no source enabled — each needs evidence + developer approval |
 | 10 | Code execution | — | Disabled. `Settings.code_execution_enabled` is hard-wired to False |
-| 11 | Browser support | Phase 2/5 | Landing verified on headless Edge (Chromium) only |
+| 11 | Browser support | Phase 2/5 | Headless Edge and Chromium in tests. On-device recognition is desktop Chrome 139+ only (0011); real-device checks pending |
 | 12 | Legal and privacy review (India) | Phase 6 | Not started |
 
 ## Planned decisions (made when the phase needs them)

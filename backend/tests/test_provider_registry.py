@@ -87,10 +87,12 @@ def test_wrong_capability_rejected() -> None:
 
 
 def test_no_external_provider_is_approved_yet() -> None:
-    # Only local, development-only tools are approved until external research completes
-    # (docs/decisions/0005, 0007). Update this test when an approval decision is recorded.
+    # Only local tools are approved until external research completes (docs/decisions/0005,
+    # 0007, 0011): development-only tools, or engines that run on the user's own device and
+    # send nothing anywhere. Update this test when an approval decision is recorded.
     approved = [e for e in CATALOG if e.status is Status.APPROVED]
-    assert all(e.runs_locally and not e.production_allowed for e in approved)
+    assert all(e.runs_locally and (not e.production_allowed or e.runs_in_browser) for e in approved)
+    assert {e.id for e in approved} == {"smtp-local-capture", "browser-on-device-speech"}
 
 
 def test_catalog_entries_reference_decision_records() -> None:

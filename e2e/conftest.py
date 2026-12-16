@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -168,12 +168,18 @@ def mailpit() -> Mailpit:
 
 
 @pytest.fixture(scope="session")
-def browser() -> Iterator[Browser]:
-    channel = os.environ.get("ULTRON_E2E_CHANNEL", "msedge")
+def pw() -> Iterator[Playwright]:
+    """One Playwright driver for the whole run; a second sync driver can't start alongside it."""
     with sync_playwright() as p:
-        b = p.chromium.launch(channel=channel, headless=True)
-        yield b
-        b.close()
+        yield p
+
+
+@pytest.fixture(scope="session")
+def browser(pw: Playwright) -> Iterator[Browser]:
+    channel = os.environ.get("ULTRON_E2E_CHANNEL", "msedge")
+    b = pw.chromium.launch(channel=channel, headless=True)
+    yield b
+    b.close()
 
 
 @pytest.fixture

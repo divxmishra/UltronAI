@@ -34,6 +34,27 @@ CATALOG: tuple[ProviderEntry, ...] = (
         notes="Captures mail locally for development and tests. Never delivers to real inboxes.",
     ),
     ProviderEntry(
+        id="browser-on-device-speech",
+        name="Browser on-device speech (Web Speech API, processLocally) and local voices",
+        capabilities=frozenset({Capability.STT, Capability.TTS}),
+        status=Status.APPROVED,
+        cost=Cost.FREE,
+        privacy=PrivacyReview(
+            trains_on_inputs=False,
+            default_retention="none — recognition runs on the user's device; audio is never "
+            "sent to ULTRON or to a cloud service (processLocally=true, localService voices)",
+            processing_region="the user's own device",
+            passed=True,
+        ),
+        decision_record="docs/decisions/0011-on-device-voice.md",
+        evidence_date=date(2026, 12, 16),
+        runs_locally=True,
+        runs_in_browser=True,
+        notes="Client-side only. Recognition needs Chrome 139+ with an installed language "
+        "pack; otherwise the interview stays in text mode. Never falls back to cloud "
+        "recognition. Hindi/Hinglish accuracy not yet benchmarked.",
+    ),
+    ProviderEntry(
         id="groq",
         name="GroqCloud",
         capabilities=frozenset({Capability.LLM, Capability.STT}),

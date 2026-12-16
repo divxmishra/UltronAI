@@ -22,7 +22,7 @@ class SessionIn(BaseModel):
     difficulty: int = Field(2, ge=1, le=3)
     duration_minutes: Literal[5, 10, 15, 30, 45] = 15
     language: Literal["en", "hi", "hinglish"] = "en"
-    mode: Literal["text"] = "text"  # voice arrives with Phase 2
+    mode: Literal["text", "voice"] = "text"  # preferred input; switchable at any time
     strict: bool = True
     max_followups: int = Field(1, ge=0, le=2)
     topics: list[str] = Field(default_factory=list, max_length=10)
@@ -46,6 +46,10 @@ class EventIn(BaseModel):
     question_index: int | None = Field(None, ge=0, le=100)
     text: str | None = Field(None, max_length=20000)
     confirm: bool = False
+    # For answers: how this text was produced. Voice = on-device speech recognition,
+    # corrected by the user before submitting. Confidence is the recogniser's 0..1 average.
+    input_mode: Literal["text", "voice"] = "text"
+    stt_confidence: float | None = Field(None, ge=0, le=1)
 
 
 class DraftIn(BaseModel):

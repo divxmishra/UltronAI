@@ -60,10 +60,10 @@
 | GET | `/api/v1/career/jobs?min_score=&limit=` | session | Eligible listings from **approved** sources only; honest message when none |
 | POST | `/api/v1/career/jobs/{id}/feedback` | session + CSRF | `{kind: relevant|not_relevant|hide_company|hide_role}` |
 | GET | `/api/v1/interviews/options` | session | Goals, roles, types, durations, languages, bank topics; `voice_available: false` |
-| GET / POST | `/api/v1/interviews` | session (+CSRF) | History / plan a session `{goal_id | role_title, kind, difficulty 1-3, duration_minutes 5|10|15|30|45, language en|hi|hinglish, mode: text, strict, max_followups 0-2, topics[]}` → `201` in state `planned` |
+| GET / POST | `/api/v1/interviews` | session (+CSRF) | History / plan a session `{goal_id | role_title, kind, difficulty 1-3, duration_minutes 5|10|15|30|45, language en|hi|hinglish, mode: text|voice, strict, max_followups 0-2, topics[]}` → `201` in state `planned` |
 | GET | `/api/v1/interviews/active` | session | Most recent open session for the resume banner, or `null` |
 | GET / DELETE | `/api/v1/interviews/{id}` | session (+CSRF) | Live view (current question, draft, time budget) / delete session, answers and reports |
-| POST | `/api/v1/interviews/{id}/events` | session + CSRF | `{client_event_id, type: start|pause|resume|interrupt|answer|skip|end|abandon, question_index?, text?, confirm?}`. Idempotent per `client_event_id`; duplicates return `outcome.duplicate`. `409 invalid_transition / not_active / stale / confirm_required` |
+| POST | `/api/v1/interviews/{id}/events` | session + CSRF | `{client_event_id, type: start|pause|resume|interrupt|answer|skip|end|abandon, question_index?, text?, confirm?, input_mode?: text|voice, stt_confidence?: 0–1}`. For `answer`, `input_mode` and `stt_confidence` describe how the text was produced (confidence is kept only for voice; out of range → `422`). No audio is ever sent. Idempotent per `client_event_id`; duplicates return `outcome.duplicate`. `409 invalid_transition / not_active / stale / confirm_required` |
 | POST | `/api/v1/interviews/{id}/heartbeat` | session + CSRF | Keeps an active session active; no heartbeat for 60 s → `interrupted` (clock stopped) |
 | PUT | `/api/v1/interviews/{id}/draft` | session + CSRF | `{question_index, text}` autosave; allowed while paused |
 | GET | `/api/v1/interviews/{id}/report` | session | Original report, separate reassessments, disputes, comparable earlier sessions |

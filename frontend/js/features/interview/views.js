@@ -8,6 +8,7 @@ import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
 import { navigate } from "../../core/router.js";
 import { disclosure, emptyState, errorState, fmtDate, load, loading, pageHeader, pill } from "../../core/ui.js";
+import { dictation, installLanguage, micCheck, readAloudVoices, recognitionSupport, speak, stopSpeaking } from "./voice.js";
 
 const TYPE_LABEL = { hr: "HR", technical: "Technical", project: "Project", behavioral: "Behavioural", mixed: "Mixed", custom: "Custom topics" };
 const DIFFICULTY = [["1", "Easier"], ["2", "Standard"], ["3", "Harder"]];
@@ -74,7 +75,7 @@ function setupForm(o) {
         "div",
         { class: "chips__row" },
         h("label", { class: "chips__chip" }, h("input", { type: "radio", name: "mode", value: "text", class: "chips__box", checked: true }), h("span", {}, "Text")),
-        h("label", { class: "chips__chip is-disabled" }, h("input", { type: "radio", name: "mode", value: "voice", class: "chips__box", disabled: true }), h("span", {}, "Voice")),
+        h("label", { class: "chips__chip" }, h("input", { type: "radio", name: "mode", value: "voice", class: "chips__box" }), h("span", {}, "Voice")),
       ),
       h("p", { class: "field__hint" }, o.voice_note),
     ),
@@ -98,6 +99,7 @@ function setupForm(o) {
       language: lang.querySelector("select").value,
       max_followups: Number(fu.querySelector("select").value),
       strict: strict.checked,
+      mode: form.querySelector('input[name="mode"]:checked')?.value || "text",
       topics: kind === "custom" ? topics.value.split(",").map((t) => t.trim()).filter(Boolean) : [],
     };
     if (goal === "__other") {
@@ -207,6 +209,31 @@ export function sessionView({ query }) {
   let localDraft = null; // text the server hasn't confirmed yet
   let clockStart = 0;
   let firstLoad = true;
+  // Voice state lives for this page load only. The microphone is never on after a reload.
+  const voice = {
+    on: false, // user wants to answer by voice
+    support: null, // { state, lang, reason } from recognitionSupport()
+    micReady: false,
+    dict: null,
+    listening: false,
+    used: false, // the current answer contains dictated text
+    voices: [],
+    rate: 1,
+    lastSpoken: null,
+  };
+
+  function stopVoice() {
+    voice.dict?.stop();
+    voice.listening = false;
+    stopSpeaking();
+  }
+  function onVisibility() {
+    if (document.visibilityState === "hidden" && (voice.listening || voice.dict)) {
+      stopVoice();
+      status.show("The microphone stopped because the app went to the background. Press Speak to continue.", "error");
+    }
+  }
+  document.addEventListener("visibilitychange", onVisibility);
 
   const stopTimers = () => {
     timers.forEach(clearInterval);
@@ -215,6 +242,8 @@ export function sessionView({ query }) {
   const alive = () => {
     if (!root.isConnected) {
       stopTimers();
+      stopVoice();
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       return false;
@@ -313,6 +342,9 @@ export function sessionView({ query }) {
 
   function show(v) {
     if (!v) return;
+    // Any server update (answer, pause, next question) ends listening; it never restarts by itself.
+    if (voice.listening) stopVoice();
+    if (view === null) voice.on = v.mode === "voice";
     view = v;
     if (["completed", "expired"].includes(v.state)) {
       stopTimers();
@@ -385,9 +417,16 @@ export function sessionView({ query }) {
       }
       clearTimeout(draftTimer);
       submit.disabled = true;
-      const r = await act("answer", { question_index: q.index, text: area.value });
-      if (r) localDraft = null;
-      else submit.disabled = false;
+      stopVoice();
+      const extra = { question_index: q.index, text: area.value, input_mode: voice.used ? "voice" : "text" };
+      const conf = voice.used ? voice.dict?.averageConfidence() : null;
+      if (conf !== null && conf !== undefined) extra.stt_confidence = conf;
+      const r = await act("answer", extra);
+      if (r) {
+        localDraft = null;
+        voice.used = false;
+        voice.dict?.reset();
+      } else submit.disabled = false;
     });
     const o = v.outcome || {};
     const remaining = v.time.remaining_seconds;
@@ -431,10 +470,136 @@ export function sessionView({ query }) {
         h("h2", { id: "iv-q", class: "iv-question__text" }, q.text),
         q.followup ? h("p", { class: "iv-followup" }, h("strong", {}, "Follow-up: "), q.followup) : null,
       ),
+      voicePanel(v, q, area, paused),
       o.reminder ? h("p", { class: "notice", role: "status" }, o.reminder) : null,
       v.coaching?.length ? h("div", { class: "notice" }, h("strong", {}, "Tips on your last answer"), h("ul", {}, v.coaching.map((c) => h("li", {}, c)))) : null,
       form,
     );
+  }
+
+  // ── voice panel ──────────────────────────────────────────────────────────────────────
+  function voicePanel(v, q, area, paused) {
+    const slot = h("section", { class: "panel iv-voice", "aria-label": "Voice" });
+    const caption = h("p", { class: "iv-voice__interim", "aria-live": "polite" });
+    const render = () => {
+      if (!slot.isConnected && slot.childElementCount) return;
+      const parts = [];
+      const toggle = h(
+        "button",
+        { type: "button", class: "btn btn--secondary btn--sm", "aria-pressed": String(voice.on), onclick: () => {
+          voice.on = !voice.on;
+          if (!voice.on) stopVoice();
+          render();
+        } },
+        voice.on ? "Type instead" : "Answer by voice",
+      );
+      parts.push(h("div", { class: "iv-voice__head" }, h("h2", { class: "iv-subhead" }, "Voice"), toggle));
+      if (!voice.on) {
+        parts.push(h("p", { class: "panel__meta" }, "Optional. Speech is turned into text on this device; you can edit it before submitting."));
+        return slot.replaceChildren(...parts);
+      }
+      if (!voice.support) {
+        parts.push(loading("Checking voice support…"));
+        recognitionSupport(v.language).then((s) => {
+          voice.support = s;
+          readAloudVoices(v.language).then((vs) => {
+            voice.voices = vs;
+            voice.rerender?.();
+          });
+        });
+        return slot.replaceChildren(...parts);
+      }
+      const s = voice.support;
+      if (s.state === "unavailable") {
+        parts.push(h("p", { class: "notice" }, `Voice isn't available here: ${s.reason} Your interview continues in text; nothing changes.`));
+        return slot.replaceChildren(...parts);
+      }
+      if (s.state === "downloadable" || s.state === "downloading") {
+        parts.push(
+          h("p", { class: "panel__meta" }, "Your browser needs its on-device speech pack for this language (about 60 MB, downloaded by the browser once)."),
+          h("button", { type: "button", class: "btn btn--secondary btn--sm", onclick: async (e) => {
+            e.currentTarget.disabled = true;
+            e.currentTarget.textContent = "Downloading…";
+            const ok = await installLanguage(s.lang);
+            voice.support = ok ? { ...s, state: "available" } : await recognitionSupport(v.language);
+            if (!ok && voice.support.state !== "available") status.show("The speech pack couldn't be installed. You can keep answering in text.");
+            render();
+          } }, s.state === "downloading" ? "Check again" : "Download speech pack"),
+        );
+        return slot.replaceChildren(...parts);
+      }
+      if (!voice.micReady) {
+        const meter = h("span", { class: "iv-meter__fill" });
+        parts.push(
+          h("p", {}, "We use the microphone only while you press Speak, to turn your speech into text on this device. Audio is never sent or saved."),
+          h("div", { class: "iv-meter", role: "img", "aria-label": "Microphone level" }, meter),
+          h("button", { type: "button", class: "btn btn--primary btn--sm", onclick: async (e) => {
+            e.currentTarget.disabled = true;
+            e.currentTarget.textContent = "Listening… say a few words";
+            const r = await micCheck((lvl) => (meter.style.width = `${Math.round(lvl * 100)}%`));
+            if (r.ok) {
+              voice.micReady = true;
+              announce("Microphone ready.");
+            } else status.show(r.reason);
+            render();
+          } }, "Check microphone"),
+        );
+        return slot.replaceChildren(...parts);
+      }
+      // Ready: dictation and read-aloud
+      if (!voice.dict) {
+        voice.dict = dictation(s.lang, {
+          onFinal: (text) => {
+            if (!text) return;
+            const target = root.querySelector("#iv-answer");
+            if (!target) return;
+            target.value = (target.value.trim() ? `${target.value.trimEnd()} ` : "") + text;
+            voice.used = true;
+            target.dispatchEvent(new Event("input"));
+          },
+          onInterim: (text) => {
+            const c = root.querySelector(".iv-voice__interim");
+            if (c) c.textContent = text ? `Hearing: ${text}` : "";
+          },
+          onState: (st, msg) => {
+            voice.listening = st === "listening";
+            if (st === "error") status.show(`${msg} You can keep typing.`);
+            voice.rerender?.();
+          },
+        });
+      }
+      const speakBtn = voice.listening
+        ? h("button", { type: "button", class: "btn btn--primary btn--sm", onclick: () => voice.dict.stop() }, "Stop")
+        : h("button", { type: "button", class: "btn btn--primary btn--sm", disabled: paused, onclick: () => {
+            stopSpeaking(); // the user talking interrupts the read-aloud
+            status.hide();
+            voice.dict.start();
+          } }, "Speak");
+      const controls = [speakBtn];
+      if (voice.voices.length) {
+        controls.push(h("button", { type: "button", class: "btn btn--secondary btn--sm", onclick: () => speak(q.followup || q.text, voice.voices[0], voice.rate) }, "Read question"));
+        const rate = h("select", { id: "iv-rate", class: "input input--sm" }, [["0.8", "Slower"], ["1", "Normal"], ["1.2", "Faster"]].map(([val, t]) => h("option", { value: val }, t)));
+        rate.value = String(voice.rate);
+        rate.addEventListener("change", () => (voice.rate = Number(rate.value)));
+        controls.push(h("label", { class: "iv-voice__rate", for: "iv-rate" }, "Speed ", rate));
+      }
+      parts.push(
+        h("div", { class: "fact-form__actions" }, controls),
+        voice.listening ? h("p", { class: "iv-voice__status", role: "status" }, "Listening. Pausing to think is fine; nothing is submitted until you press Submit.") : null,
+        caption,
+        h("p", { class: "panel__meta" }, voice.voices.length ? "The question is always shown as text. Read-aloud uses a voice on this device." : "Read-aloud isn't available: no on-device voice for this language. The question is shown as text."),
+      );
+      return slot.replaceChildren(...parts);
+    };
+    voice.rerender = render; // callbacks always update the panel on screen
+    render();
+    // Read a new question aloud once, if voice is on and ready (never for a re-render).
+    const key = `${q.index}:${q.followup || ""}`;
+    if (voice.on && voice.micReady && voice.voices.length && !paused && voice.lastSpoken !== key) {
+      voice.lastSpoken = key;
+      speak(q.followup || q.text, voice.voices[0], voice.rate);
+    }
+    return slot;
   }
 
   (async () => {

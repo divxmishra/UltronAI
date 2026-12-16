@@ -8,6 +8,7 @@ from app.domains.interview import models as interview_models
 from app.domains.learning import models as learning_models
 from app.domains.profile import models as profile_models
 from app.domains.resume import models as resume_models
+from app.providers import guard as provider_models
 
 __all__ = [
     "auth_models",
@@ -17,5 +18,6 @@ __all__ = [
     "job_models",
     "learning_models",
     "profile_models",
+    "provider_models",
     "resume_models",
 ]

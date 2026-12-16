@@ -66,6 +66,9 @@ class ProviderEntry:
     evidence_date: date
     runs_locally: bool = False
     production_allowed: bool = True  # False for development-only tools (e.g. mail capture)
+    # Runs entirely in the user's browser (e.g. on-device speech). Recorded for review and
+    # disclosure, but the server never calls it, so it is never "usable" for server routing.
+    runs_in_browser: bool = False
     credential_setting: str | None = None  # Settings attribute holding the API key
     notes: str = ""
     models: tuple[str, ...] = field(default_factory=tuple)
@@ -91,6 +94,8 @@ def why_not_usable(entry: ProviderEntry, settings: Settings) -> str | None:
     """Return the first reason a provider may not be called, or None if it is usable."""
     if entry.id in settings.provider_kill_switch:
         return "disabled by kill switch"
+    if entry.runs_in_browser:
+        return "runs in the user's browser; the server never calls it"
     if entry.status is not Status.APPROVED:
         return f"status is {entry.status.value}"
     if settings.is_production and not entry.production_allowed:
