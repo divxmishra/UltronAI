@@ -30,8 +30,8 @@ jobs:
       ULTRON_SMTP_HOST: 127.0.0.1
       ULTRON_SMTP_PORT: "1025"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
@@ -42,6 +42,29 @@ jobs:
       - run: pytest
       - run: pip-audit -r requirements.txt
       - run: python -m playwright install --with-deps chromium
-      - run: pytest e2e
+      - name: pytest e2e
         env:
           ULTRON_E2E_CHANNEL: chromium
+        run: |
+          set -o pipefail
+          pytest e2e -rfE --tb=short 2>&1 | tee e2e-report.txt
+      # Logs need a GitHub login; annotations are visible on the public run page and API.
+      - name: Summarise e2e failures as annotations
+        if: failure()
+        run: |
+          grep -E "^(FAILED|ERROR) " e2e-report.txt | head -10 | while IFS= read -r l; do echo "::error title=e2e failure::$l"; done || true
+          grep -E "^E +" e2e-report.txt | head -10 | while IFS= read -r l; do echo "::warning title=e2e detail::$l"; done || true
+          for f in e2e/artifacts/server.log e2e/artifacts/worker.log; do
+            [ -f "$f" ] && grep -iE "error|traceback|exception" "$f" | tail -5 | while IFS= read -r l; do echo "::notice title=$(basename $f)::$l"; done
+          done || true
+      - name: Keep e2e screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            e2e-report.txt
+            e2e/artifacts/*.png
+            e2e/artifacts/*.log
+          retention-days: 7
+          if-no-files-found: ignore

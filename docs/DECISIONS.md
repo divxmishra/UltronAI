@@ -14,6 +14,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0007](decisions/0007-email-delivery.md) | SMTP adapter; local capture (dev-only); ledger without bodies; bounded retries | Accepted (dev); production provider open |
 | [0008](decisions/0008-profile-matching-resume-queue.md) | Profile provenance, deterministic `match-v1`, rule-based resume extraction, Postgres job queue | Accepted (dev); catalogue is draft |
 | [0009](decisions/0009-text-interview-runtime.md) | Text interview state machine, rule-based planning/follow-ups, `baseline-v1` evaluator; LangGraph deferred until an LLM node exists | Accepted (dev); question bank is draft |
+| [0010](decisions/0010-learning-hub-passage-mode.md) | Learning Hub retrieval with Postgres full-text and cited passages (no generation) until an LLM/embedding provider is approved | Accepted (dev) |
 
 ## Open verification tasks (CLAUDE.md §25)
 

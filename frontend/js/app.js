@@ -17,6 +17,7 @@ import {
 import { careerView } from "./features/career/views.js";
 import { dashboardView, sectionView } from "./features/home/views.js";
 import { reportView, sessionView, studioView } from "./features/interview/views.js";
+import { learningView } from "./features/learning/views.js";
 import { resumeView } from "./features/profile/resume.js";
 import { onboardingView, profileView } from "./features/profile/views.js";
 
@@ -38,7 +39,7 @@ route("/career", { auth: true, nav: "career", title: "Career Intelligence", view
 route("/interview", { auth: true, nav: "interview", title: "Interview Studio", view: studioView });
 route("/interview/session", { auth: true, nav: "interview", title: "Interview", view: sessionView });
 route("/interview/report", { auth: true, nav: "interview", title: "Interview report", view: reportView });
-route("/learning", { auth: true, nav: "learning", title: "Learning Hub", view: sectionView("learning") });
+route("/learning", { auth: true, nav: "learning", title: "Learning Hub", view: learningView });
 route("/progress", { auth: true, nav: "progress", title: "Progress", view: sectionView("progress") });
 route("/settings", { auth: true, nav: null, title: "Settings", view: settingsView });
 route("/profile", { auth: true, nav: null, title: "Your profile", view: profileView });

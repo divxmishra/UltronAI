@@ -19,6 +19,7 @@ from app.core.logging import configure_logging, get_logger
 # modules that register job handlers.
 from app.db import models as _models  # noqa: F401
 from app.db.session import new_session
+from app.domains.learning import service as _learning_tasks  # noqa: F401
 from app.domains.resume import tasks as _resume_tasks  # noqa: F401
 
 log = get_logger(__name__)

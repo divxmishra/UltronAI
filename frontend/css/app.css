@@ -1327,3 +1327,43 @@ select.input {
 .iv-subhead {
   font-size: var(--fs-base, 1rem);
 }
+
+/* ---------- Learning Hub ---------- */
+.lh-results {
+  display: grid;
+  gap: var(--sp-4);
+  padding-left: var(--sp-5);
+}
+
+.lh-result__cite {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.lh-result__text,
+.lh-chunk__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lh-result mark {
+  background: color-mix(in srgb, var(--c-accent) 28%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+
+.lh-context {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.lh-chunk {
+  margin: 0;
+  padding: var(--sp-3);
+  border-left: 3px solid var(--c-border);
+}
+
+.lh-chunk--cited {
+  border-left-color: var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 8%, transparent);
+}

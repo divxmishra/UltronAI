@@ -98,6 +98,17 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 
 **Bugs found and fixed:** goal-based sessions read a non-existent `CareerGoal.title` (mypy caught it; regression test added); report sub-headings skipped a level (axe).
 
+### Phase 3, slice 1: Learning Hub, passage mode (2026-12-16)
+
+**Scope:** private document library; ingestion worker (`learning.ingest`): extract → chunk (1,200 characters, 150 overlap, page/section kept) → full-text index; grounded passage search over the selected documents with abstention; citations that open the passage in context; flags for instruction-like text; search history; deletion propagation. Migration 0006 (additive). Decision 0010.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_learning.py` | **10 passed** |
+| `pytest e2e` (full, Edge and Playwright Chromium) | **48 passed**; backend **177 passed** |
+| `pytest e2e/test_app_learning.py` | **4 passed** (upload → ready → cited search → abstain → delete; axe both themes; 360/1366 screenshots) |
+| Manual Android | **not run** |
+
 ---
 
 ## Requirement checklist
@@ -228,11 +239,12 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 ### §10: Learning Hub (Phase 3)
 | Requirement | Status |
 |---|---|
-| Secure upload and ingestion pipeline with visible status | Not started |
-| Selected-document-only answers, clickable citations, abstention, conflicts | Not started |
-| Summaries, quizzes, history, weak topics | Not started |
-| Prompt-injection defences; per-user isolation | Not started |
-| Full deletion propagation | Not started |
+| Secure upload and ingestion pipeline with visible status | Tested (signature/structure checks reused from resumes; queued → indexing → ready/failed, retry) |
+| Selected-document-only answers, clickable citations, abstention, conflicts | Tested in **passage mode**: cited source passages from selected documents only, open-in-context citations, abstention. Conflicts: passages from different documents are shown side by side with a note; automatic disagreement detection needs an LLM |
+| Retrieval | Postgres full-text (`tsvector`, GIN). Vector retrieval (pgvector) waits for an approved embedding provider or local model (decision 0010) |
+| Summaries, quizzes, history, weak topics | Search history: tested. Summaries, quizzes, weak topics: **blocked** on an approved LLM |
+| Prompt-injection defences; per-user isolation | Tested (instruction-like passages flagged and shown as plain content; no tools exist; owner filter on every query) |
+| Full deletion propagation | Tested (file, chunks and their index entries, history references) |
 
 ### §11–13: Agents, providers, email
 | Requirement | Ph | Status |

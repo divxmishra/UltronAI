@@ -69,6 +69,13 @@
 | GET | `/api/v1/interviews/{id}/report` | session | Original report, separate reassessments, disputes, comparable earlier sessions |
 | POST | `/api/v1/interviews/{id}/report/disputes` | session + CSRF | `{turn_index, note}` |
 | POST | `/api/v1/interviews/{id}/report/reassess` | session + CSRF | Re-run the evaluator; stored separately, original unchanged |
+| GET / POST | `/api/v1/learning/documents` | session (+CSRF) | Library / multipart upload `file`, `title?` → `202` (`uploaded`) |
+| GET / PATCH / DELETE | `/api/v1/learning/documents/{id}` | session (+CSRF) | Status / rename `{title}` / delete (returns `{chunks_removed, history_entries_updated}`) |
+| POST | `/api/v1/learning/documents/{id}/retry` | session + CSRF | Requeue a failed ingestion |
+| GET | `/api/v1/learning/documents/{id}/file` | session | Download your original (attachment, no-store) |
+| GET | `/api/v1/learning/documents/{id}/passages/{ordinal}?context=0-3` | session | Cited passage with neighbouring passages |
+| POST | `/api/v1/learning/search` | session + CSRF | `{question, document_ids[1-10]}` → `{abstained, reason?, passages[{document_title, location, page, section, snippet, suspicious}], multiple_sources}`; `409 not_ready` |
+| GET / DELETE | `/api/v1/learning/history` | session (+CSRF) | Search history / clear it |
 | GET / PUT / DELETE | `/api/v1/career/saved[/{job_id}]` | session (+CSRF) | Saved jobs; `{status: interested|applied|interviewing|rejected|offer}`, set manually |
 
 **CSRF:** send `X-CSRF-Token` on every POST, PUT, PATCH and DELETE. Get the token from `/auth/csrf`
