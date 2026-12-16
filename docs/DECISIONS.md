@@ -18,6 +18,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0011](decisions/0011-on-device-voice.md) | Interview voice with browser on-device recognition (`processLocally`) and local voices only; no audio leaves the device; no cloud fallback | Accepted (dev); manual device checks pending |
 | [0012](decisions/0012-deterministic-roadmaps.md) | Deterministic `roadmap-v1` with proposals, diffs and approval; shared task progress; no external links; Progress from stored records only | Accepted (dev) |
 | [0013](decisions/0013-admin-console.md) | Admin Console: named permissions granted by CLI only, reauth for changes, hash-chained append-only audit, runtime provider kill switch, no private content | Accepted (dev) |
+| [0014](decisions/0014-data-rights-and-backups.md) | Data rights: export ZIP, immediate account deletion, deletion ledger in DB and file replayed after restore, daily retention; encrypted backup bundles with restore drill | Accepted (dev); backups not live |
 
 ## Open verification tasks (CLAUDE.md §25)
 

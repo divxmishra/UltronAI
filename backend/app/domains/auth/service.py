@@ -160,6 +160,7 @@ def create_session(
     )
     db.add(session)
     user.last_login_at = now()
+    user.inactivity_notice_at = None
     db.flush()
     return IssuedSession(session, token, csrf)
 
@@ -481,3 +482,57 @@ def change_password(
     revoke_all_sessions(db, user.id, except_id=session.id, reason="password_changed")
     record_event(db, "password_changed", user_id=user.id)
     db.commit()
+
+
+# --- Data-rights notices (see app.domains.privacy) -------------------------------------------
+
+
+def send_inactivity_notice(
+    db: Session, settings: Settings, user: User, *, deletion_on: datetime
+) -> None:
+    """Warn before the inactive-account deletion; sent once, cleared by the next sign-in."""
+    when = deletion_on.strftime("%d %B %Y")
+    pending = _email(
+        db,
+        key=f"inactivity:{user.id}:{deletion_on.date().isoformat()}",
+        user=user,
+        template="inactivity_notice",
+        subject="Your ULTRON AI account will be deleted if unused",
+        text=(
+            f"You haven't signed in to ULTRON AI for a long time. On or after {when} your "
+            "account and its data will be deleted.\n\n"
+            "To keep it, just sign in:\n"
+            f"{settings.public_base_url.rstrip('/')}/app/#/login\n\n"
+            "To keep a copy of your data first, sign in and use Settings → Data and privacy → "
+            "Export my data."
+        ),
+    )
+    user.inactivity_notice_at = now()
+    db.commit()
+    if pending:
+        from app.db.session import new_session
+
+        email_service.deliver(pending, new_session)
+
+
+def account_deleted_email(db: Session, settings: Settings, user: User) -> PendingEmail | None:
+    """Queued before the account row is removed; the delivery record keeps no address."""
+    pending = email_service.enqueue(
+        db,
+        idempotency_key=f"account-deleted:{user.id}",
+        user_id=None,
+        template="account_deleted",
+        message=OutgoingEmail(
+            to=user.email,
+            subject="Your ULTRON AI account has been deleted",
+            text=(
+                "Your ULTRON AI account and its data have been deleted from our systems.\n\n"
+                f"Encrypted backups that may still hold a copy expire within "
+                f"{settings.backup_retention_days} days. If a backup is ever restored, your "
+                "deletion is applied again before the service resumes.\n\n"
+                "If you didn't do this, reply to this email or contact support immediately."
+            ),
+        ),
+    )
+    db.commit()
+    return pending

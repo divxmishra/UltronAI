@@ -8,8 +8,10 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.auth.deps import CurrentAuth, DbSession
+from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
 from app.domains.coaching import service
+from app.domains.privacy import ledger
+from app.domains.privacy.models import LedgerKind
 
 coaching_router = APIRouter(prefix="/coaching", tags=["coaching"])
 
@@ -55,6 +57,10 @@ def list_attempts(
 
 
 @coaching_router.delete("/attempts/{attempt_id}", status_code=204)
-def delete_one(attempt_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> Response:
+def delete_one(
+    attempt_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
+) -> Response:
+    ledger.record(db, settings, LedgerKind.PRACTICE_ATTEMPT, ctx.user.id, attempt_id)
     service.delete_attempt(db, ctx.user.id, attempt_id)
+    ledger.file_pending(db, settings)
     return Response(status_code=204)

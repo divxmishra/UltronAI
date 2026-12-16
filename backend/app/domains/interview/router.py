@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
 from app.domains.interview import service
+from app.domains.privacy import ledger
+from app.domains.privacy.models import LedgerKind
 
 interview_router = APIRouter(prefix="/interviews", tags=["interviews"])
 
@@ -120,8 +122,12 @@ def draft(
 
 
 @interview_router.delete("/{session_id}", status_code=204)
-def delete(session_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> Response:
+def delete(
+    session_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
+) -> Response:
+    ledger.record(db, settings, LedgerKind.INTERVIEW_SESSION, ctx.user.id, session_id)
     service.delete_session(db, ctx.user.id, session_id)
+    ledger.file_pending(db, settings)
     return Response(status_code=204)
 
 

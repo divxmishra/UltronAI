@@ -2,10 +2,10 @@
 // checked on the server. Tabs appear only for permissions the admin holds. Sensitive actions
 // ask for the password again. No private user content is ever shown here.
 import { announce } from "../../core/a11y.js";
-import { api, ApiError } from "../../core/api.js";
+import { api } from "../../core/api.js";
 import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
-import { emptyState, fmtDate, load, pageHeader, pill } from "../../core/ui.js";
+import { emptyState, fmtDate, load, pageHeader, pill, withReauth } from "../../core/ui.js";
 
 const TABS = [
   ["overview", "Overview", null],
@@ -30,57 +30,7 @@ function table(caption, head, rows) {
   );
 }
 
-/** Run a sensitive action; if the server asks for the password, prompt and retry once. */
-async function sensitive(fn, alert) {
-  try {
-    return await fn();
-  } catch (err) {
-    if (!(err instanceof ApiError) || err.code !== "reauth_required") throw err;
-    const ok = await askPassword();
-    if (!ok) {
-      alert.show("Action cancelled. Nothing changed.", "error");
-      return null;
-    }
-    return await fn();
-  }
-}
-
-function askPassword() {
-  return new Promise((resolve) => {
-    const input = h("input", { id: "ad-pw", class: "input", type: "password", autocomplete: "current-password", required: true });
-    const err = h("p", { class: "field__error", id: "ad-pw-err", "aria-live": "polite" });
-    const dlg = h(
-      "dialog",
-      { class: "ad-dialog", "aria-labelledby": "ad-pw-h" },
-      h(
-        "form",
-        { method: "dialog", class: "stack" },
-        h("h2", { id: "ad-pw-h" }, "Confirm your password"),
-        h("p", { class: "panel__meta" }, "Changes in the admin console need a recent password check."),
-        h("div", { class: "field" }, h("label", { for: "ad-pw" }, "Password"), input, err),
-        h("div", { class: "fact-form__actions" }, h("button", { type: "submit", value: "ok", class: "btn btn--primary btn--sm" }, "Confirm"), h("button", { type: "submit", value: "cancel", class: "btn btn--secondary btn--sm", formnovalidate: true }, "Cancel")),
-      ),
-    );
-    dlg.addEventListener("close", async () => {
-      if (dlg.returnValue !== "ok") {
-        dlg.remove();
-        resolve(false);
-        return;
-      }
-      try {
-        await api.post("/account/reauth", { password: input.value });
-        dlg.remove();
-        resolve(true);
-      } catch (e) {
-        err.textContent = e instanceof ApiError ? e.message : "That didn't work. Try again.";
-        dlg.showModal();
-      }
-    });
-    document.body.append(dlg);
-    dlg.showModal();
-    input.focus();
-  });
-}
+const sensitive = (fn, alert) => withReauth(fn, alert, "Changes in the admin console need a recent password check.");
 
 function reasonField(id) {
   return h("input", { id, class: "input input--sm", minlength: 3, maxlength: 300, placeholder: "Reason (kept in the audit log)" });

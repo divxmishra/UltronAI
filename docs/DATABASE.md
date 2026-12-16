@@ -19,6 +19,7 @@
 | 0009 | `practice_attempts` (speaking practice text and `comm-v1` metrics; no audio) |
 | 0010 | `roadmaps` (one per goal), `roadmap_versions` (proposed/accepted/rejected/superseded, basis, tasks, diff), `roadmap_task_progress` (per user and task key) |
 | 0011 | `admin_grants`, `admin_audit_events` (hash chain; trigger blocks UPDATE and DELETE before 365 days), `feedback_issues`, `provider_controls` |
+| 0012 | `deletion_ledger` (identifiers only, no foreign keys), `export_requests`, `retention_settings`, `users.inactivity_notice_at` |
 
 Commands (from the repository root):
 

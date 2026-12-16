@@ -39,6 +39,7 @@ export function loginView({ query }) {
   const alert = alertBox();
   const submit = h("button", { type: "submit", class: "btn btn--primary btn--block" }, "Log in");
   const form = h("form", { class: "form" }, alert, fields.email, fields.password, submit);
+  if (query.get("deleted") === "1") alert.show("Your account was deleted. A confirmation email is being sent to you.", "success");
   handleSubmit(form, {
     fields,
     alert,

@@ -14,6 +14,7 @@ have a verified email. Every change is written to the audit log with actor "cli"
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from sqlalchemy import select
@@ -48,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "verify-audit":
             r = service.verify_chain(db)
-            print(r)
+            print(json.dumps(r))
             return 0 if r["ok"] else 1
         user = find_user_by_email(db, args.email)
         if user is None or user.email_verified_at is None:

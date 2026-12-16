@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -61,10 +62,11 @@ def require_database() -> None:
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path: Path) -> Settings:
     base = get_settings()
     return Settings(
         environment=Environment.TEST,
+        ledger_path=tmp_path / "ledger" / "deletion-ledger.jsonl",
         database_url=base.database_url,
         allowed_hosts=["testserver", "localhost", "127.0.0.1"],
         secret_key="test-secret-key-that-is-long-enough-123456",  # type: ignore[arg-type]
@@ -119,3 +121,18 @@ def outbox() -> Iterator[Outbox]:
     email_service.set_sender_factory(lambda: box)
     yield box
     email_service.reset_sender_factory()
+
+
+@pytest.fixture
+def scratch_db_url(require_database: None) -> Iterator[str]:
+    base = make_url(get_settings().database_url.get_secret_value())
+    name = f"ultron_scratch_{uuid.uuid4().hex[:8]}"
+    admin = create_engine(base, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{name}"'))
+    try:
+        yield base.set(database=name).render_as_string(hide_password=False)
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()

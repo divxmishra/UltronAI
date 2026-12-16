@@ -52,6 +52,8 @@ class User(UUIDPk, Timestamps, Base):
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=UserRole.USER)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default=UserStatus.ACTIVE)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when the inactive-account notice is sent; cleared by the next sign-in.
+    inactivity_notice_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     sessions: Mapped[list[UserSession]] = relationship(back_populates="user")
 

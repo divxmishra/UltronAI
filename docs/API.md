@@ -39,6 +39,11 @@
 | POST | `/api/v1/account/sessions/revoke-others` | session + CSRF | Sign out every other device |
 | POST | `/api/v1/account/reauth` | session + CSRF | `{password}`. Unlocks sensitive actions for 10 min |
 | POST | `/api/v1/account/password` | session + CSRF | `{current_password, new_password}`. Signs out other devices |
+| GET | `/api/v1/account/data` | session | Retention choices, last 10 exports, own deletion counts and "backups clear by" date, policy numbers |
+| PUT | `/api/v1/account/retention` | session + CSRF | `{interviews_days, practice_days}`: `null` (keep) or 30/90/180/365 |
+| POST | `/api/v1/account/exports` | session + CSRF + reauth | `202` export request (returns the pending one if any). 3 per day (`429`) |
+| GET | `/api/v1/account/exports/{id}/download` | session + reauth | ZIP (`private, no-store`). `404` for others' exports, `409 not_ready` if pending/expired |
+| POST | `/api/v1/account/delete` | session + CSRF | `{password, confirm: "DELETE"}`. Deletes the account now, clears cookies; `401` wrong password, `422` missing confirmation |
 | GET / PATCH | `/api/v1/profile` | session (+CSRF) | Profile, preferences, counts, `pending_review`, `missing` |
 | POST | `/api/v1/profile/confirm` | session + CSRF | Confirm the profile (version +1) |
 | GET | `/api/v1/profile/{kind}?state=` | session | `kind` = education, skills, experience, projects, certifications; `state` = proposed/confirmed/rejected (default: not rejected) |

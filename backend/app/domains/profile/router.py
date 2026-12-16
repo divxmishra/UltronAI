@@ -8,7 +8,9 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Body, Query, Response
 from pydantic import ValidationError
 
-from app.domains.auth.deps import CurrentAuth, DbSession
+from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
+from app.domains.privacy import ledger
+from app.domains.privacy.models import LedgerKind
 from app.domains.profile import service
 from app.domains.profile.schemas import (
     DecisionIn,
@@ -108,9 +110,12 @@ def update_fact(
 
 @profile_router.delete("/{kind}/{fact_id}", status_code=204)
 def delete_fact(
-    kind: FactKindName, fact_id: uuid.UUID, ctx: CurrentAuth, db: DbSession
+    kind: FactKindName, fact_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
 ) -> Response:
-    service.delete_fact(db, service.kind(kind), ctx.user.id, fact_id)
+    fk = service.kind(kind)
+    ledger.record(db, settings, LedgerKind.PROFILE_FACT, ctx.user.id, f"{kind}:{fact_id}")
+    service.delete_fact(db, fk, ctx.user.id, fact_id)
+    ledger.file_pending(db, settings)
     return Response(status_code=204)
 
 
@@ -152,6 +157,10 @@ def make_primary(goal_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> Any:
 
 
 @goals_router.delete("/{goal_id}", status_code=204)
-def delete_goal(goal_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> Response:
+def delete_goal(
+    goal_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
+) -> Response:
+    ledger.record(db, settings, LedgerKind.CAREER_GOAL, ctx.user.id, goal_id)
     service.delete_goal(db, ctx.user.id, goal_id)
+    ledger.file_pending(db, settings)
     return Response(status_code=204)

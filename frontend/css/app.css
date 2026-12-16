@@ -1561,6 +1561,7 @@ select.input {
   gap: var(--sp-2);
   align-items: center;
 }
+.dialog,
 .ad-dialog {
   max-width: 26rem;
   width: calc(100% - 2 * var(--sp-4));
@@ -1570,6 +1571,7 @@ select.input {
   color: var(--c-text);
   padding: var(--sp-5);
 }
+.dialog::backdrop,
 .ad-dialog::backdrop {
   background: rgb(0 0 0 / 0.5);
 }

@@ -5,6 +5,7 @@ import { h } from "../../core/dom.js";
 import { alertBox, field, handleSubmit, passwordField, showError } from "../../core/form.js";
 import { initThemePicker } from "../../core/theme.js";
 import { resetTips } from "../../core/ui.js";
+import { dataPanel } from "./data.js";
 import { currentUser, updateUser } from "../../core/session.js";
 
 function panel(title, ...body) {
@@ -245,6 +246,7 @@ export function settingsView() {
         announce("Tips will show again.");
       } }, "Show tips again"),
     ),
+    dataPanel(),
     feedbackPanel(),
   );
 }

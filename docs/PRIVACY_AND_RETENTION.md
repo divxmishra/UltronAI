@@ -1,19 +1,66 @@
 # Privacy and retention
 
-These are product policy targets from CLAUDE.md §16. They need legal review before public launch
-(§25 item 12). Nothing below is implemented in Phase 0 except the provider privacy gate.
+Policy targets come from CLAUDE.md §16. The final policy needs legal review before public launch
+(§25 item 12). Implementation: `backend/app/domains/privacy/` (decision 0014).
 
-## Data categories and default retention
+## Data categories and retention (implemented)
 
-| Category | Default | Notes |
-|---|---|---|
-| Raw interview audio | **Never stored** | Processed for transcription, then discarded. Provider behaviour must be verified (Phase 2). |
-| Transcripts, sessions, reports | Until the user deletes them | Optional auto-delete setting |
-| Resumes and profile facts | Until the user deletes them | Deleting a resume removes facts derived only from it |
-| Learning documents | Until the user deletes them | Deletion covers text, chunks, embeddings, caches and artifacts |
-| Inactive accounts | 24 months | Advance warnings and an export opportunity |
-| Backups | 90 days | Encrypted before upload; a deletion ledger is re-applied after restore |
-| Audit logs | 1 year | Content-minimised and tamper-evident |
+| Category | Default | User control | Enforced by |
+|---|---|---|---|
+| Raw interview audio | **Never stored** | — | Recognition runs on the device (decision 0011); the server never receives audio |
+| Interview sessions, answers, reports | Until the user deletes them | Delete one; or auto-delete after 30/90/180/365 days (finished sessions only) | Daily maintenance |
+| Speaking practice | Until the user deletes them | Delete one; or auto-delete after 30/90/180/365 days | Daily maintenance |
+| Resumes and profile facts | Until the user deletes them | Deleting a resume removes facts derived only from it | Request time |
+| Learning documents | Until the user deletes them | Deletion removes file, text, chunks, search index and history references | Request time |
+| Data exports (ZIP) | 72 h (`ULTRON_EXPORT_TTL_HOURS`) | Request up to 3 a day | Daily maintenance |
+| Inactive accounts | 24 months (`ULTRON_INACTIVE_ACCOUNT_MONTHS`) | Signing in cancels it | Email notice 30 days before; deletion only after the notice period. Admin accounts are never auto-deleted |
+| Security events, admin audit log | 1 year (`ULTRON_AUDIT_RETENTION_DAYS`, min 365) | — | Daily maintenance; the audit chain check anchors on the oldest remaining row |
+| Email delivery records, provider usage | 90 days | — | Daily maintenance (no addresses or content are stored in either) |
+| Expired sign-in links, sessions, rate-limit counters | Days after expiry | — | Daily maintenance |
+| Backups | 90 days (`ULTRON_BACKUP_RETENTION_DAYS`) | — | Backup tooling (see BACKUP_RESTORE.md) |
+| Deletion ledger | Until every backup that could hold the data has expired | Users see counts and the "backups clear by" date | Daily maintenance prunes it |
+
+Daily maintenance is queued by the worker once per UTC day (`privacy.maintenance`). It can also
+be run by hand: `python -m app.domains.privacy.cli maintenance`. Stored files that no record
+points to (for example after a crash between a commit and the file delete) are removed after a
+one-day grace period.
+
+## Export
+
+Settings → Data and privacy → **Export my data** (needs a recent password check). A background
+job builds one ZIP:
+
+- `README.txt` and `data_dictionary.json` (every table and column included, with types);
+- one JSON file per area: account, profile (with history and provenance), resumes, career,
+  roadmaps, interviews, practice, learning, support;
+- `files/`: the original resumes and learning documents.
+
+Left out on purpose: password hashes, session and one-time tokens, storage keys, embeddings and
+search vectors (derived from the included documents), anonymised network data, provider usage
+and anything belonging to another user. Downloads are `Cache-Control: private, no-store`.
+
+## Account deletion
+
+Settings → Data and privacy → **Delete my account…** asks for the password and the word DELETE.
+Then, in order:
+
+1. a ledger entry is committed (identifiers only);
+2. every row owned by the user is removed (`ON DELETE CASCADE` from `users`); queued jobs are
+   deleted; provider-usage rows lose the user id; security events keep no link to the person;
+3. stored files are deleted (anything missed is caught by the orphan sweep);
+4. the entry is appended to the ledger file, the session cookies are cleared, and a confirmation
+   email is sent (its delivery record keeps no address and no user link).
+
+## Deletion honesty
+
+The UI distinguishes:
+
+- **Deleted from ULTRON**: gone from the live system immediately.
+- **Copies inside encrypted backups**: expire by a shown date (request time + backup retention).
+- If a backup is restored, the deletion ledger is applied again before the service resumes
+  (see BACKUP_RESTORE.md), so a restore cannot bring deleted data back.
+
+We do not claim complete erasure while a retained backup may still hold a copy.
 
 ## External providers
 - Only providers whose terms forbid training on our inputs can pass the registry gate.
@@ -23,9 +70,7 @@ These are product policy targets from CLAUDE.md §16. They need legal review bef
 - No real user data is used for provider evaluation. Benchmarks use non-sensitive fixtures.
 
 ## Browser storage
-- `localStorage` holds only the theme preference (`ultron.theme`).
-- Authentication material is never stored in browser storage.
-
-## Deletion honesty
-The UI will show three distinct states: removed from the live system, purge from backup pending
-(with a date), and complete.
+- `localStorage`: theme (`ultron.theme`) and dismissed tips (`ultron.tip.*`). Nothing personal.
+- `sessionStorage`: the chosen onboarding path, cleared on sign-out.
+- Authentication material is never stored in browser storage. Exports are downloaded through a
+  short-lived in-memory object URL that is revoked after the download starts.

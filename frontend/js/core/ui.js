@@ -2,7 +2,7 @@
 // controls built from a small schema, and month formatting. Text is always set via
 // textContent (see dom.js).
 import { h, icon } from "./dom.js";
-import { ApiError } from "./api.js";
+import { api, ApiError } from "./api.js";
 
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
@@ -273,4 +273,56 @@ export function resetTips() {
   } catch {
     /* ignore */
   }
+}
+
+/** Run an action that may need a recent password check: prompt once and retry. */
+export async function withReauth(fn, alert, note) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.code !== "reauth_required") throw err;
+    const ok = await askPassword(note);
+    if (!ok) {
+      alert.show("Action cancelled. Nothing changed.", "error");
+      return null;
+    }
+    return await fn();
+  }
+}
+
+export function askPassword(note = "Please confirm your password to continue.") {
+  return new Promise((resolve) => {
+    const input = h("input", { id: "reauth-pw", class: "input", type: "password", autocomplete: "current-password", required: true });
+    const err = h("p", { class: "field__error", id: "reauth-pw-err", "aria-live": "polite" });
+    const dlg = h(
+      "dialog",
+      { class: "dialog", "aria-labelledby": "reauth-pw-h" },
+      h(
+        "form",
+        { method: "dialog", class: "stack" },
+        h("h2", { id: "reauth-pw-h" }, "Confirm your password"),
+        h("p", { class: "panel__meta" }, note),
+        h("div", { class: "field" }, h("label", { for: "reauth-pw" }, "Password"), input, err),
+        h("div", { class: "fact-form__actions" }, h("button", { type: "submit", value: "ok", class: "btn btn--primary btn--sm" }, "Confirm"), h("button", { type: "submit", value: "cancel", class: "btn btn--secondary btn--sm", formnovalidate: true }, "Cancel")),
+      ),
+    );
+    dlg.addEventListener("close", async () => {
+      if (dlg.returnValue !== "ok") {
+        dlg.remove();
+        resolve(false);
+        return;
+      }
+      try {
+        await api.post("/account/reauth", { password: input.value });
+        dlg.remove();
+        resolve(true);
+      } catch (e) {
+        err.textContent = e instanceof ApiError ? e.message : "That didn't work. Try again.";
+        dlg.showModal();
+      }
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+    input.focus();
+  });
 }

@@ -72,6 +72,24 @@ class Settings(BaseSettings):
     max_resume_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
     max_document_bytes: int = Field(default=20 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
 
+    # Data rights and retention (CLAUDE.md §16, docs/PRIVACY_AND_RETENTION.md).
+    # Append-only copy of the deletion ledger, kept outside the database so deletions made
+    # after a backup can be re-applied when that backup is restored. Never under the web root.
+    ledger_path: Path = REPO_ROOT / "var" / "ledger" / "deletion-ledger.jsonl"
+    export_ttl_hours: int = Field(default=72, ge=1, le=24 * 14)
+    backup_retention_days: int = Field(default=90, ge=1, le=365)
+    inactive_account_months: int = Field(default=24, ge=6, le=120)
+    audit_retention_days: int = Field(default=365, ge=365, le=3650)
+
+    # Backups (docs/BACKUP_RESTORE.md). The key encrypts every bundle (AES-256-GCM); keep a copy
+    # outside this machine, or no backup can be restored. Generate one with
+    # `python -m app.ops.backup keygen`. Empty key = backups refuse to run.
+    backup_key: SecretStr = SecretStr("")
+    backup_dir: Path = REPO_ROOT / "var" / "backups"
+    # Run pg_dump/pg_restore inside this container (e.g. the compose `db` service) when the
+    # PostgreSQL client tools are not installed on the host. Empty = use tools on PATH.
+    backup_pg_container: str = ""
+
     # Interview sessions (CLAUDE.md §9). Time after the budget runs out to finish the answer,
     # how long without a heartbeat before an active session counts as interrupted (that time
     # is not charged), and how long an unfinished session is kept open before it expires.
@@ -113,6 +131,8 @@ class Settings(BaseSettings):
         # Files under the web root would be served publicly by the static mount.
         if self.storage_dir.resolve().is_relative_to(self.frontend_dir.resolve()):
             raise ValueError("ULTRON_STORAGE_DIR must not be inside the public web root")
+        if self.ledger_path.resolve().is_relative_to(self.frontend_dir.resolve()):
+            raise ValueError("ULTRON_LEDGER_PATH must not be inside the public web root")
         return self
 
     @model_validator(mode="after")

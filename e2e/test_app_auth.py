@@ -158,9 +158,10 @@ def test_settings_profile_and_devices(ctx: BrowserContext, base_url: str, mailpi
     expect(page.get_by_role("heading", name="Settings")).to_be_visible()
     expect(page.get_by_text("This device")).to_be_visible()
 
-    page.get_by_label("Name").fill("Asha K")
-    page.get_by_role("button", name="Save").click()
-    expect(page.get_by_text("Saved.")).to_be_visible()
+    profile = page.get_by_role("region", name="Profile")
+    profile.get_by_label("Name").fill("Asha K")
+    profile.get_by_role("button", name="Save").click()
+    expect(profile.get_by_text("Saved.")).to_be_visible()
     expect(page.locator(".account__name")).to_have_text("Asha K")
 
     page.get_by_label("Current password").fill("wrong current pw")

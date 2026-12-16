@@ -20,6 +20,7 @@ from app.core.logging import configure_logging, get_logger
 from app.db import models as _models  # noqa: F401
 from app.db.session import new_session
 from app.domains.learning import service as _learning_tasks  # noqa: F401
+from app.domains.privacy import service as privacy
 from app.domains.resume import tasks as _resume_tasks  # noqa: F401
 
 log = get_logger(__name__)
@@ -47,6 +48,8 @@ def main() -> None:
         with new_session() as db:
             if time.monotonic() - last_recovery > 60:
                 jobs.recover_stale(db)
+                # Daily retention and housekeeping; idempotent per UTC day.
+                privacy.schedule_daily(db)
                 last_recovery = time.monotonic()
             job = jobs.run_one(db, name)
         if job is None:

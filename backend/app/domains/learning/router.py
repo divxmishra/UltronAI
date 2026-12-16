@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.documents import KINDS
 from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
 from app.domains.learning import service
+from app.domains.privacy import ledger
+from app.domains.privacy.models import LedgerKind
 
 learning_router = APIRouter(prefix="/learning", tags=["learning"])
 
@@ -61,8 +63,13 @@ def retry(doc_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
 
 
 @learning_router.delete("/documents/{doc_id}")
-def delete(doc_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
-    return service.delete_document(db, ctx.user.id, doc_id)
+def delete(
+    doc_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
+) -> dict[str, Any]:
+    ledger.record(db, settings, LedgerKind.LEARNING_DOCUMENT, ctx.user.id, doc_id)
+    out = service.delete_document(db, ctx.user.id, doc_id)
+    ledger.file_pending(db, settings)
+    return out
 
 
 @learning_router.get("/documents/{doc_id}/file")
@@ -101,5 +108,8 @@ def history(ctx: CurrentAuth, db: DbSession) -> list[dict[str, Any]]:
 
 
 @learning_router.delete("/history")
-def clear_history(ctx: CurrentAuth, db: DbSession) -> dict[str, int]:
-    return {"removed": service.clear_history(db, ctx.user.id)}
+def clear_history(ctx: CurrentAuth, db: DbSession, settings: AppSettings) -> dict[str, int]:
+    ledger.record(db, settings, LedgerKind.LEARNING_HISTORY, ctx.user.id, ctx.user.id)
+    removed = service.clear_history(db, ctx.user.id)
+    ledger.file_pending(db, settings)
+    return {"removed": removed}

@@ -277,6 +277,19 @@ Fixes found by the full run: the app now sends you to sign-in when the server en
 
 ---
 
+### Phase 5, slice 1: data rights, retention and backups (2026-12-17)
+
+**Scope:** `privacy` domain (migration 0012: `deletion_ledger`, `export_requests`, `retention_settings`, `users.inactivity_notice_at`), `/api/v1/account/data|retention|exports|delete`, ledger entries on every user delete route, daily `privacy.maintenance` job, `app.ops.backup` (encrypted bundles, verify, restore, drill), Settings → Data and privacy, 401 → sign-in redirect. Decision 0014. New dependency: `cryptography==51.0.1`.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_privacy.py` | **16 passed** |
+| `pytest tests/test_backup.py` (tools in the DB container) | **11 passed** (encryption tamper cases, rotation, backup → later deletion → restore with ledger replay, refusal to overwrite, checksum mismatch) |
+| `pytest e2e/test_app_privacy.py` (Chromium) | **4 passed** (export download, retention saved, delete account, axe dark/light incl. dialog) |
+| Restore drill on the e2e database | **ok**, 31.4 s, 0 missing files, 0 ledger failures (docs/BACKUP_RESTORE.md) |
+
+---
+
 ### §9: Interview Studio (text: Phase 1; voice: Phase 2)
 | Requirement | Status |
 |---|---|
@@ -320,7 +333,16 @@ Fixes found by the full run: the app now sends you to sign-in when the server en
 
 ### §16: Security and privacy
 See `docs/SECURITY.md` for the per-control status. Phase 0 baseline: Tested.
-Ownership, auth, uploads, export, deletion, retention and incidents: Not started (Ph 1–5).
+Ownership, auth and uploads: Tested (Phases 1–3, see SECURITY.md).
+
+| Requirement | Status |
+|---|---|
+| Data export (ZIP, data dictionary, files, no secrets; reauth, 3/day, 72 h expiry) | Tested (API + e2e download) |
+| Account deletion (password + DELETE; cascade; files; jobs; provider usage unlinked; email) | Tested (API + e2e) |
+| Deletion ledger (DB + file, filed after commit, replay after restore, pruning) | Tested, including a real restore |
+| User-visible deletion status ("backups clear by") | Tested (API); shown in Settings |
+| Retention: interview/practice auto-delete, inactive accounts (notice then delete), log/token/export pruning, orphan files | Tested (API, maintenance runs) |
+| Incident workflow, maintenance mode | Not started |
 
 ### §17: Admin Console (Phase 4)
 | Requirement | Status |
@@ -340,9 +362,9 @@ Ownership, auth, uploads, export, deletion, retention and incidents: Not started
 | Requirement | Ph | Status |
 |---|---|---|
 | Lightweight local dev (only the DB container; memory-capped) | 0 | Tested (DB ~47 MiB) |
-| Postgres-backed job queue | 1/3 | Not started |
+| Postgres-backed job queue | 1/3 | Tested (decision 0008; worker also queues daily maintenance) |
 | Production hosting decision (OCI or alternative) | 5–6 | Not started |
-| Backups, restore drill, deletion ledger | 5 | Not started |
+| Backups, restore drill, deletion ledger | 5 | Built and tested locally (encrypted bundles, verify, non-overwriting restore, drill 2026-12-17 ok). Not live: no host, no off-site destination, no schedule |
 | Deployment automation and rollback | 5 | Not started |
 
 ### §19: PWA, offline and notifications (Phase 5)

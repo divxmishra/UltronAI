@@ -8,7 +8,9 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.auth.deps import CurrentAuth, DbSession
+from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
+from app.domains.privacy import ledger
+from app.domains.privacy.models import LedgerKind
 from app.domains.roadmap import service
 
 roadmap_router = APIRouter(prefix="/roadmaps", tags=["roadmaps"])
@@ -64,8 +66,12 @@ def settings(
 
 
 @roadmap_router.delete("/{roadmap_id}", status_code=204)
-def delete(roadmap_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> Response:
+def delete(
+    roadmap_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
+) -> Response:
+    ledger.record(db, settings, LedgerKind.ROADMAP, ctx.user.id, roadmap_id)
     service.delete(db, ctx.user.id, roadmap_id)
+    ledger.file_pending(db, settings)
     return Response(status_code=204)
 
 

@@ -100,6 +100,7 @@ def base_url() -> Iterator[str]:
         "ULTRON_PUBLIC_BASE_URL": f"http://127.0.0.1:{port}",
         "ULTRON_RATE_LIMIT_SCALE": "50",  # many sign-ups from 127.0.0.1 in one run
         "ULTRON_STORAGE_DIR": str(ARTIFACTS / "storage"),
+        "ULTRON_LEDGER_PATH": str(ARTIFACTS / "ledger" / "deletion-ledger.jsonl"),
     }
     server_log = open(ARTIFACTS / "server.log", "wb")  # noqa: SIM115 — closed at teardown
     proc = subprocess.Popen(  # noqa: S603 — fixed argv, no shell

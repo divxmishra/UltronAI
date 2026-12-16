@@ -56,3 +56,18 @@ cd backend
 ```
 
 Sign in again; "Admin console" appears in the account menu. Changes ask for your password.
+
+## Retention, deletion ledger and backups
+The worker queues `privacy.maintenance` once per UTC day (retention, inactive accounts, expired
+exports, log pruning, orphan-file sweep, ledger pruning). Manual commands (from `backend`):
+
+```powershell
+..\.venv\Scripts\python -m app.domains.privacy.cli maintenance
+..\.venv\Scripts\python -m app.domains.privacy.cli ledger-status
+..\.venv\Scripts\python -m app.domains.privacy.cli apply-ledger [FILE ...]   # after a restore only
+..\.venv\Scripts\python -m app.ops.backup keygen | create | verify BUNDLE | restore ... | drill
+```
+
+`var/ledger/deletion-ledger.jsonl` must be kept with the backups and never edited by hand. See
+docs/PRIVACY_AND_RETENTION.md and docs/BACKUP_RESTORE.md. Locally, set
+`ULTRON_BACKUP_PG_CONTAINER=ultron-dev-db-1` so `pg_dump` runs inside the database container.

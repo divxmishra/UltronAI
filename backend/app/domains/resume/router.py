@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.documents import KINDS
 from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
+from app.domains.privacy import ledger
+from app.domains.privacy.models import LedgerKind
 from app.domains.resume import service
 
 resume_router = APIRouter(prefix="/resumes", tags=["resumes"])
@@ -114,4 +116,7 @@ def rename(resume_id: uuid.UUID, body: RenameIn, ctx: CurrentAuth, db: DbSession
 def delete(
     resume_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
 ) -> dict[str, int]:
-    return service.delete_resume(db, settings, ctx.user.id, resume_id)
+    ledger.record(db, settings, LedgerKind.RESUME, ctx.user.id, resume_id)
+    out = service.delete_resume(db, settings, ctx.user.id, resume_id)
+    ledger.file_pending(db, settings)
+    return out

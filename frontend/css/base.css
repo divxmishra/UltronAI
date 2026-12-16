@@ -148,6 +148,16 @@ ol[role="list"] {
   background: var(--c-surface-2);
 }
 
+.btn--danger {
+  background: transparent;
+  color: var(--c-danger);
+  border-color: var(--c-danger);
+}
+
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--c-danger) 12%, transparent);
+}
+
 .btn--ghost {
   background: transparent;
   color: var(--c-text);
