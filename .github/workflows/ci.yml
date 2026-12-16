@@ -59,7 +59,7 @@ jobs:
           done || true
       - name: Keep e2e screenshots and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: e2e-artifacts
           path: |

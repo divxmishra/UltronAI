@@ -128,8 +128,12 @@ def test_password_reset_journey(ctx: BrowserContext, base_url: str, mailpit: Mai
     verify(page, mailpit, email)
     page.get_by_role("button", name="Account menu").click()
     page.get_by_role("button", name="Sign out").click()
+    expect(page).to_have_url(re.compile("#/login"))
 
     page.get_by_role("link", name="Forgot password?").click()
+    # Wait for the route change: the login page has an "Email" field too, and filling it
+    # before the forgot-password view renders submits an empty form (failed on CI only).
+    expect(page.get_by_role("heading", name="Reset your password")).to_be_visible()
     page.get_by_label("Email").fill(email)
     page.get_by_role("button", name="Send reset link").click()
     expect(page.get_by_role("alert")).to_contain_text("we've sent a link")
