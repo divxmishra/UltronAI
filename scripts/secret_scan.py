@@ -33,7 +33,10 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
             re.M,
         ),
     ),
-    ("password in a URL", re.compile(r"://[^/\s:@]+:(?!change-me@|ci-only-password@|\$\{\w+\}@)[^@\s/]{6,}@")),
+    (
+        "password in a URL",
+        re.compile(r"://[^/\s:@]+:(?!change-me@|ci-only-password@|\$\{\w+\}@)[^@\s/]{6,}@"),
+    ),
 ]
 ALLOW = "secret-scan: allow"
 SKIP_SUFFIXES = {".png", ".jpg", ".ico", ".woff2", ".pdf", ".docx", ".pptx", ".ubk"}
