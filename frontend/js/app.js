@@ -2,6 +2,8 @@
 import { announce, focusHeading } from "./core/a11y.js";
 import { h } from "./core/dom.js";
 import { setUnauthenticatedHandler } from "./core/api.js";
+import { resetNotifications } from "./core/notifications.js";
+import { initPwa } from "./core/pwa.js";
 import { parseLocation, resolve, route, setNotFound, startRouter } from "./core/router.js";
 import { restore, sessionEnded } from "./core/session.js";
 import { renderShell } from "./core/shell.js";
@@ -107,11 +109,13 @@ function notFoundView() {
 // A 401 on any request means the session is gone: clear it and go to sign-in (keeps the
 // requested page as ?next=). Drafts already saved on the server are unaffected.
 setUnauthenticatedHandler(() => {
+  resetNotifications();
   sessionEnded();
   resolve();
 });
 
 async function boot() {
+  initPwa();
   try {
     await restore();
   } catch {

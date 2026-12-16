@@ -38,11 +38,17 @@ class Permission(StrEnum):
     SYSTEM_READ = "system.read"
     SUPPORT_MANAGE = "support.manage"
     AUDIT_READ = "audit.read"
+    INCIDENTS_MANAGE = "incidents.manage"
 
 
 # Changing state needs a fresh password confirmation (CLAUDE.md §17).
 SENSITIVE = frozenset(
-    {Permission.USERS_RESTRICT, Permission.PROVIDERS_MANAGE, Permission.SOURCES_MANAGE}
+    {
+        Permission.USERS_RESTRICT,
+        Permission.PROVIDERS_MANAGE,
+        Permission.SOURCES_MANAGE,
+        Permission.INCIDENTS_MANAGE,
+    }
 )
 
 

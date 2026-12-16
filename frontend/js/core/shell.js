@@ -1,6 +1,7 @@
 // Authenticated app chrome: exactly five primary destinations (CLAUDE.md §3), an account
 // menu for Profile/Settings, sidebar on desktop and bottom bar on mobile.
 import { h, icon } from "./dom.js";
+import { notificationBell, resetNotifications } from "./notifications.js";
 import { navigate } from "./router.js";
 import { currentUser, onUserChange, signOut } from "./session.js";
 
@@ -104,7 +105,7 @@ export function renderShell(root, active) {
         h("img", { class: "brand__mark", src: "/icons/icon.svg", alt: "", width: "28", height: "28" }),
         h("span", { class: "brand__name" }, "ULTRON ", h("span", { class: "brand__ai" }, "AI")),
       ),
-      h("div", { class: "account" }, menuButton, menu),
+      h("div", { class: "app-top__end" }, notificationBell(), h("div", { class: "account" }, menuButton, menu)),
     ),
     h("nav", { class: "app-side", "aria-label": "Primary" }, navItems("side")),
     main,
@@ -121,6 +122,7 @@ function skipToMain(event) {
 
 async function onSignOut() {
   await signOut();
+  resetNotifications();
   navigate("/login", { replace: true });
 }
 

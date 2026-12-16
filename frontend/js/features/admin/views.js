@@ -185,7 +185,87 @@ function securityTab() {
   return slot;
 }
 
-function systemTab() {
+const FEATURES = [
+  ["all", "Whole service"],
+  ["accounts", "Sign-in and accounts"],
+  ["career", "Career Intelligence"],
+  ["interviews", "Interview Studio"],
+  ["voice", "Voice interviews"],
+  ["learning", "Learning Hub"],
+  ["exports", "Data exports"],
+];
+const STATUSES = [
+  ["degraded", "Degraded (slower or partly working)"],
+  ["unavailable", "Unavailable"],
+  ["maintenance", "Maintenance (whole service: changes paused for users)"],
+];
+
+function incidentsBlock(perms) {
+  const alert = alertBox();
+  const manage = perms.includes("incidents.manage");
+  const list = h("div");
+  const render = (items) =>
+    list.replaceChildren(
+      table(
+        "Service notices",
+        ["Area", "Status", "Message", "Since", "Resolved", manage ? "Action" : ""],
+        items.map((i) => {
+          let ctl = "";
+          if (manage && !i.resolved_at) {
+            ctl = h("button", { type: "button", class: "btn btn--secondary btn--sm", "aria-label": `Resolve: ${i.feature_label}`, onclick: async () => {
+              alert.hide();
+              try {
+                const r = await sensitive(() => api.patch(`/admin/incidents/${i.id}`, { action: "resolve" }), alert);
+                if (r) {
+                  announce("Notice resolved.");
+                  refresh();
+                }
+              } catch (err) {
+                showError(err, { alert });
+              }
+            } }, "Resolve");
+          }
+          return [i.feature_label, i.status, i.message, when(i.started_at), when(i.resolved_at), ctl];
+        }),
+      ),
+    );
+  const refresh = () => api.get("/admin/incidents").then(render).catch((err) => showError(err, { alert }));
+  const parts = [h("h3", { class: "iv-subhead" }, "Service notices"), h("p", { class: "panel__meta" }, "Shown to every user while open. Maintenance on the whole service pauses changes for non-admins."), alert];
+  if (manage) {
+    const feature = h("select", { id: "inc-feature", class: "input input--sm" }, FEATURES.map(([v, l]) => h("option", { value: v }, l)));
+    const status = h("select", { id: "inc-status", class: "input input--sm" }, STATUSES.map(([v, l]) => h("option", { value: v }, l)));
+    const message = h("input", { id: "inc-msg", class: "input input--sm", minlength: 5, maxlength: 300, placeholder: "What users should know" });
+    const form = h(
+      "form",
+      { class: "stack", novalidate: true },
+      h("div", { class: "field" }, h("label", { for: "inc-feature" }, "Area"), feature),
+      h("div", { class: "field" }, h("label", { for: "inc-status" }, "Status"), status),
+      h("div", { class: "field" }, h("label", { for: "inc-msg" }, "Message"), message),
+      h("div", { class: "fact-form__actions" }, h("button", { type: "submit", class: "btn btn--secondary btn--sm" }, "Post notice")),
+    );
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alert.hide();
+      if (message.value.trim().length < 5) return alert.show("Write a short message for users.");
+      try {
+        const r = await sensitive(() => api.post("/admin/incidents", { feature: feature.value, status: status.value, message: message.value.trim() }), alert);
+        if (r) {
+          message.value = "";
+          announce("Notice posted.");
+          refresh();
+        }
+      } catch (err) {
+        showError(err, { alert });
+      }
+    });
+    parts.push(form);
+  }
+  parts.push(list);
+  refresh();
+  return h("div", { class: "stack" }, ...parts);
+}
+
+function systemTab(perms) {
   const slot = h("div");
   load(slot, () => api.get("/admin/system"), (s) =>
     h(
@@ -204,6 +284,7 @@ function systemTab() {
       ].map(([k, v]) => h("div", { class: "iv-tile" }, h("p", { class: "iv-tile__label" }, k), h("p", {}, v)))),
       h("h3", { class: "iv-subhead" }, "Jobs that failed for good"),
       table("Failed jobs", ["Kind", "Attempts", "Error", "Created"], s.dead_jobs.map((j) => [j.kind, String(j.attempts), j.error_category || "—", when(j.created_at)])),
+      incidentsBlock(perms),
     ),
   );
   return slot;

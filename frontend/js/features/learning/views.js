@@ -1,9 +1,11 @@
 // Learning Hub: private document library, ingestion status, and grounded search that
-// returns cited passages from the documents the user selects. Nothing is generated.
+// returns cited passages from the documents the user selects. AI summaries and quizzes live
+// in study.js and are only offered when an approved AI provider exists.
 import { announce } from "../../core/a11y.js";
 import { api } from "../../core/api.js";
 import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
+import { studyPanel } from "./study.js";
 import { emptyState, firstUseTip, fmtDate, load, loading, pageHeader, pill } from "../../core/ui.js";
 
 const MAX_MB = 20;
@@ -269,6 +271,7 @@ export function learningView() {
   const slot = h("div");
   // Survives re-renders so polling never wipes what the user typed or selected.
   const state = { q: "", selected: new Set(), result: null };
+  const study = studyPanel(passageViewer);
   let polls = 0;
   let timer = null;
   const fetchAll = () => Promise.all([api.get("/learning/documents"), api.get("/learning/history")]);
@@ -302,16 +305,18 @@ export function learningView() {
       const ids = new Set(docs.map((d) => d.id));
       for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
       const ready = docs.filter((d) => d.status === "ready");
+      study.setDocs(ready);
       return h(
         "div",
         { class: "stack" },
-        h("p", { class: "notice" }, pill("Grounded"), " Answers come only from the documents you select, shown as the exact passages with their location. Written answers, summaries and quizzes need an AI model that hasn't passed our privacy review yet."),
+        h("p", { class: "notice" }, pill("Grounded"), " Answers come only from the documents you select, shown as the exact passages with their location."),
         h(
           "section",
           { class: "panel", "aria-labelledby": "lh-ask" },
           h("h2", { id: "lh-ask" }, "Ask your documents"),
           ready.length ? searchPanel(ready, state) : h("p", { class: "panel__meta" }, "Upload a document to start. Search works once it shows Ready."),
         ),
+        study.root,
         h(
           "section",
           { class: "panel", "aria-labelledby": "lh-lib" },

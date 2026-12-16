@@ -35,6 +35,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
+      - run: python scripts/secret_scan.py
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy

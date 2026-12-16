@@ -1,0 +1,99 @@
+# ULTRON AI — single-VM production layout (CLAUDE.md §18). NOT DEPLOYED.
+# Public deployment needs the Phase 6 gate and explicit developer approval. Rehearse locally
+# first. This is not high availability (one VM, one database).
+#
+#   cp .env.example .env.prod   # fill real values on the server only; never commit it
+#   docker compose -f compose.prod.yml build
+#   docker compose -f compose.prod.yml run --rm migrate
+#   docker compose -f compose.prod.yml up -d
+#
+# Only Caddy publishes ports (80/443). The database, API and worker sit on an internal
+# network with no route to the internet; outbound provider calls (email, AI) need the
+# `egress` network, which only the API and worker join.
+
+name: ultron
+
+x-app: &app
+  build: .
+  image: ultron-app:${ULTRON_IMAGE_TAG:-local}
+  restart: unless-stopped
+  env_file: .env.prod
+  environment:
+    ULTRON_ENVIRONMENT: production
+    ULTRON_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+  volumes:
+    - ultron_var:/app/var
+  networks: [internal, egress]
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=60"]
+    volumes:
+      - ultron_pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    <<: *app
+    restart: "no"
+    profiles: ["migrate"]
+    command: ["python", "-m", "alembic", "-c", "backend/alembic.ini", "upgrade", "head"]
+
+  api:
+    <<: *app
+    mem_limit: 1g
+
+  worker:
+    <<: *app
+    working_dir: /app/backend
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
+    mem_limit: 1g
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ULTRON_DOMAIN: ${ULTRON_DOMAIN:?set ULTRON_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal, egress]
+    mem_limit: 128m
+    depends_on: [api]
+
+networks:
+  internal:
+    internal: true
+  egress: {}
+
+volumes:
+  ultron_pgdata:
+  ultron_var:
+  caddy_data:
+  caddy_config:

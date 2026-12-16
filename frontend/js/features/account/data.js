@@ -3,6 +3,7 @@ import { api, ApiError } from "../../core/api.js";
 import { announce } from "../../core/a11y.js";
 import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
+import { resetNotifications } from "../../core/notifications.js";
 import { navigate } from "../../core/router.js";
 import { sessionEnded } from "../../core/session.js";
 import { fmtDate, withReauth } from "../../core/ui.js";
@@ -205,6 +206,7 @@ function deleteAccountDialog() {
     try {
       await api.post("/account/delete", { password: pw.value, confirm: confirm.value });
       dlg.close();
+      resetNotifications();
       sessionEnded();
       navigate("/login?deleted=1", { replace: true });
       announce("Your account was deleted.");

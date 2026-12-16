@@ -106,7 +106,12 @@ def _sections(db: Session, user_id: uuid.UUID) -> dict[str, dict[str, tuple[Any,
         InterviewTurn,
         ReportDispute,
     )
-    from app.domains.learning.models import LearningDocument, LearningQuery
+    from app.domains.learning.models import (
+        LearningDocument,
+        LearningQuery,
+        LearningQuiz,
+        QuizAttempt,
+    )
     from app.domains.privacy.models import RetentionSetting
     from app.domains.profile.models import (
         CareerGoal,
@@ -173,7 +178,12 @@ def _sections(db: Session, user_id: uuid.UUID) -> dict[str, dict[str, tuple[Any,
             "disputes": own(ReportDispute),
         },
         "practice": {"attempts": own(PracticeAttempt)},
-        "learning": {"documents": own(LearningDocument), "questions_asked": own(LearningQuery)},
+        "learning": {
+            "documents": own(LearningDocument),
+            "questions_asked": own(LearningQuery),
+            "quizzes": own(LearningQuiz),
+            "quiz_attempts": own(QuizAttempt),
+        },
         "support": {"feedback": own(FeedbackIssue)},
     }
 

@@ -1,0 +1,14 @@
+# TLS termination and reverse proxy for ULTRON AI (compose.prod.yml). Not deployed.
+# Caddy obtains and renews certificates automatically (free, ACME). Security headers such as
+# CSP are set by the app; Caddy adds HSTS and hides its own server header.
+{$ULTRON_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy api:8000
+}

@@ -96,3 +96,42 @@ class LearningQuery(UUIDPk, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
+
+
+class LearningQuiz(UUIDPk, Base):
+    """A quiz generated from the user's selected documents. Each question keeps the chunk it
+    was written from; the correct answers are never sent to the browser before submission."""
+
+    __tablename__ = "learning_quizzes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    document_ids: Mapped[list[str]] = mapped_column(JsonType, nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(20), nullable=False)
+    question_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    questions: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, nullable=False)
+    provider: Mapped[str] = mapped_column(String(60), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class QuizAttempt(UUIDPk, Base):
+    __tablename__ = "learning_quiz_attempts"
+
+    quiz_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("learning_quizzes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    answers: Mapped[list[int | None]] = mapped_column(JsonType, nullable=False)
+    correct: Mapped[int] = mapped_column(Integer, nullable=False)
+    answered: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[int] = mapped_column(Integer, nullable=False)
+    # [{topic, correct, answered}] — topics come from the cited document sections.
+    by_topic: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )

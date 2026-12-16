@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.documents import KINDS
 from app.domains.auth.deps import AppSettings, CurrentAuth, DbSession
-from app.domains.learning import service
+from app.domains.learning import service, study
 from app.domains.privacy import ledger
 from app.domains.privacy.models import LedgerKind
 
@@ -113,3 +113,72 @@ def clear_history(ctx: CurrentAuth, db: DbSession, settings: AppSettings) -> dic
     removed = service.clear_history(db, ctx.user.id)
     ledger.file_pending(db, settings)
     return {"removed": removed}
+
+
+# ── summaries, quizzes, weak topics (need an approved AI provider) ────────────────────────
+
+
+class SummaryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=study.MAX_SELECTED)]
+    length: study.Length = "concise"
+
+
+class QuizIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=study.MAX_SELECTED)]
+    count: Annotated[int, Field(ge=3, le=10)] = 5
+    difficulty: study.Difficulty = "medium"
+    question_type: study.QuestionType = "multiple_choice"
+
+
+class AnswersIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answers: Annotated[list[Annotated[int, Field(ge=0, le=9)] | None], Field(max_length=20)]
+
+
+@learning_router.get("/ai")
+def ai_status(ctx: CurrentAuth) -> dict[str, Any]:
+    return study.ai_status()
+
+
+@learning_router.post("/summaries")
+def summarize(body: SummaryIn, ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
+    return study.summarize(db, ctx.user.id, body.document_ids, body.length)
+
+
+@learning_router.get("/quizzes")
+def list_quizzes(ctx: CurrentAuth, db: DbSession) -> list[dict[str, Any]]:
+    return study.list_quizzes(db, ctx.user.id)
+
+
+@learning_router.post("/quizzes", status_code=201)
+def create_quiz(body: QuizIn, ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
+    return study.create_quiz(
+        db, ctx.user.id, body.document_ids, body.count, body.difficulty, body.question_type
+    )
+
+
+@learning_router.get("/quizzes/{quiz_id}")
+def get_quiz(quiz_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
+    return study.get_quiz(db, ctx.user.id, quiz_id)
+
+
+@learning_router.post("/quizzes/{quiz_id}/attempts")
+def submit(quiz_id: uuid.UUID, body: AnswersIn, ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
+    return study.submit(db, ctx.user.id, quiz_id, body.answers)
+
+
+@learning_router.delete("/quizzes/{quiz_id}")
+def delete_quiz(
+    quiz_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: AppSettings
+) -> dict[str, Any]:
+    ledger.record(db, settings, LedgerKind.LEARNING_QUIZ, ctx.user.id, quiz_id)
+    out = study.delete_quiz(db, ctx.user.id, quiz_id)
+    ledger.file_pending(db, settings)
+    return out
+
+
+@learning_router.get("/weak-topics")
+def weak_topics(ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
+    return study.weak_topics(db, ctx.user.id)

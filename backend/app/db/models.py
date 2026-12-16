@@ -8,6 +8,7 @@ from app.domains.coaching import models as coaching_models
 from app.domains.email import models as email_models
 from app.domains.interview import models as interview_models
 from app.domains.learning import models as learning_models
+from app.domains.ops import models as ops_models
 from app.domains.privacy import models as privacy_models
 from app.domains.profile import models as profile_models
 from app.domains.resume import models as resume_models
@@ -23,6 +24,7 @@ __all__ = [
     "interview_models",
     "job_models",
     "learning_models",
+    "ops_models",
     "privacy_models",
     "profile_models",
     "provider_models",

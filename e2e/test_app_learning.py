@@ -47,6 +47,10 @@ def test_upload_search_cite_delete(
     page = _signed_in(ctx, base_url, mailpit)
     page.on("dialog", lambda d: d.accept())
     _upload_ready(page, base_url, tmp_path)
+    # No AI provider is approved, so summaries and quizzes say so instead of pretending.
+    study = page.get_by_role("region", name="Summaries and quizzes")
+    expect(study.get_by_text("Not available yet")).to_be_visible()
+    expect(study.get_by_role("button", name="Create quiz")).to_have_count(0)
 
     page.get_by_label("Your question").fill("What does a subnet mask divide?")
     page.get_by_role("button", name="Search").click()

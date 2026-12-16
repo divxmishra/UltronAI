@@ -19,7 +19,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -566,3 +566,23 @@ def update_feedback(
     audit(db, str(actor.id), "feedback.update", "feedback", str(i.id), {"status": status})
     db.commit()
     return _issue_out(i, admin=True)
+
+
+def revoke_sessions(db: Session, user: User | None, *, by: str, reason: str) -> int:
+    """Incident response: end every active session of one account, or of all accounts."""
+    from app.domains.auth.models import UserSession
+
+    q = update(UserSession).where(UserSession.revoked_at.is_(None))
+    if user is not None:
+        q = q.where(UserSession.user_id == user.id)
+    n = int(db.execute(q.values(revoked_at=datetime.now(UTC))).rowcount or 0)  # type: ignore[attr-defined]
+    audit(
+        db,
+        by,
+        "sessions.revoke",
+        "user" if user else "all_users",
+        str(user.id) if user else None,
+        {"reason": reason[:300], "count": n},
+    )
+    db.commit()
+    return n

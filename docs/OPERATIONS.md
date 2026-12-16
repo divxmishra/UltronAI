@@ -53,6 +53,8 @@ cd backend
 ..\.venv\Scripts\python -m app.domains.admin.cli list
 ..\.venv\Scripts\python -m app.domains.admin.cli verify-audit
 ..\.venv\Scripts\python -m app.domains.admin.cli revoke --email you@example.com
+..\.venv\Scripts\python -m app.domains.admin.cli revoke-sessions --email someone@example.com --reason "..."
+..\.venv\Scripts\python -m app.domains.admin.cli resolve-notices   # ends maintenance if the console is unreachable
 ```
 
 Sign in again; "Admin console" appears in the account menu. Changes ask for your password.
@@ -71,3 +73,23 @@ exports, log pruning, orphan-file sweep, ledger pruning). Manual commands (from 
 `var/ledger/deletion-ledger.jsonl` must be kept with the backups and never edited by hand. See
 docs/PRIVACY_AND_RETENTION.md and docs/BACKUP_RESTORE.md. Locally, set
 `ULTRON_BACKUP_PG_CONTAINER=ultron-dev-db-1` so `pg_dump` runs inside the database container.
+
+## Production layout (built, not deployed)
+
+Public deployment waits for the Phase 6 gate and explicit developer approval. The files exist
+so the layout can be reviewed and rehearsed locally first.
+
+| File | Purpose |
+|---|---|
+| `Dockerfile` | One image for API and worker. Pinned base (`python:3.12.10-slim-bookworm`) and pinned dependencies, non-root user `ultron` (uid 10001), no secrets, health check on `/api/v1/health/live` |
+| `compose.prod.yml` | `db` (pgvector, internal network only), `migrate` (profile, runs Alembic), `api`, `worker`, `caddy`. App containers are read-only with `/tmp` as tmpfs, all capabilities dropped, `no-new-privileges`, memory limits. Only Caddy publishes 80/443 |
+| `deploy/Caddyfile` | TLS (automatic ACME certificates), HSTS, compression, 25 MB request cap, proxy to `api:8000` |
+| `.dockerignore` | Keeps `.env*`, `var/`, tests, docs and git history out of the image |
+
+Uvicorn trusts `X-Forwarded-For` only because port 8000 is never published; rate limits then
+see the real client IP. Do not publish 8000.
+
+Still to do before any deployment (Phase 6): build and run the stack locally as a rehearsal,
+verify the image tags still exist, run the backup and restore drill against the containerised
+database (backups use `ULTRON_BACKUP_PG_CONTAINER`), confirm firewall rules, and test rollback.
+None of this has been run yet.

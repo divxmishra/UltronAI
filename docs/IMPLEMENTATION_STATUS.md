@@ -290,6 +290,34 @@ Fixes found by the full run: the app now sends you to sign-in when the server en
 
 ---
 
+### Phase 5, slice 2: PWA, notifications, service notices (2026-12-17)
+
+**Scope:** `/sw.js` (network-first offline shell; `/api/` never cached), `core/pwa.js` (offline notice, safe update prompt, install prompt), `core/notifications.js` (bell, browser notifications opt-in), `ops` domain (migration 0013: `incidents`, `notification_states`), `/api/v1/status`, `/api/v1/notifications`, `/api/v1/admin/incidents`, maintenance guard, admin CLI `revoke-sessions` and `resolve-notices`, Settings → Notifications and Install app. Decision 0015.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_ops.py` | **4 passed** |
+| `pytest e2e/test_app_pwa.py` (Chromium) | **5 passed** (offline shell without private data, bell + dismiss + axe, maintenance round trip, settings dark/light axe) |
+
+Manual checks still needed: install on Android and Windows, the update prompt after a real deploy, browser notifications.
+
+### Phase 3, slice 2: AI summaries and quizzes, LLM adapter, production files (2026-12-17)
+
+**Scope:** `app/providers/llm.py` (JSON-only, Pydantic-validated, guarded; Groq transport via stdlib), `learning/study.py` (summaries, quizzes, attempts, weak topics), migration 0014, ledger kind `learning_quiz`, export includes quizzes and attempts, document deletion removes its quizzes, `frontend/js/features/learning/study.js` (kept across library polling so a quiz in progress is never wiped). `scripts/secret_scan.py` added to CI. `Dockerfile`, `compose.prod.yml`, `deploy/Caddyfile`, `.dockerignore`.
+
+| Suite | Result |
+|---|---|
+| Backend full suite (before this slice's study code) | **242 passed** |
+| `pytest tests/test_learning_study.py` | **10 passed** (fake approved provider; real catalogue has no usable LLM) |
+| `test_learning`, `test_privacy`, `test_migrations`, `test_backup`, `test_ops` | **52 passed** |
+| `alembic check` against a migrated DB | No drift |
+| E2E auth, interview, learning, profile, pwa (Chromium) | **30 passed**. A full run done at the same time as the backend suite had 7 registration timeouts from load; they passed when rerun on their own |
+| ruff, ruff format, mypy (101 files), secret scan | Clean |
+
+Not live: summaries and quizzes stay "Not available yet" until an LLM provider is approved with the developer. Container files have not been built or run.
+
+---
+
 ### §9: Interview Studio (text: Phase 1; voice: Phase 2)
 | Requirement | Status |
 |---|---|
@@ -312,7 +340,7 @@ Fixes found by the full run: the app now sends you to sign-in when the server en
 | Secure upload and ingestion pipeline with visible status | Tested (signature/structure checks reused from resumes; queued → indexing → ready/failed, retry) |
 | Selected-document-only answers, clickable citations, abstention, conflicts | Tested in **passage mode**: cited source passages from selected documents only, open-in-context citations, abstention. Conflicts: passages from different documents are shown side by side with a note; automatic disagreement detection needs an LLM |
 | Retrieval | Postgres full-text (`tsvector`, GIN). Vector retrieval (pgvector) waits for an approved embedding provider or local model (decision 0010) |
-| Summaries, quizzes, history, weak topics | Search history: tested. Summaries, quizzes, weak topics: **blocked** on an approved LLM |
+| Summaries, quizzes, history, weak topics | Search history: tested. Summaries, quizzes (count, difficulty, multiple-choice/true-false), quiz history and weak topics: **built, not live**. Tested with a fake approved provider (citation validation, flagged passages withheld from the model, hidden answers, deterministic scoring, isolation, deletion with the source document, bounded retries). Live use waits for an approved LLM; the UI shows "Not available yet" |
 | Prompt-injection defences; per-user isolation | Tested (instruction-like passages flagged and shown as plain content; no tools exist; owner filter on every query) |
 | Full deletion propagation | Tested (file, chunks and their index entries, history references) |
 
@@ -323,6 +351,7 @@ Fixes found by the full run: the app now sends you to sign-in when the server en
 | Durable checkpoints with ownership, minimised content | 1 | Not started |
 | Central quota controller, circuit breakers, bounded retries | 1 | Tested (guard; no AI provider approved yet, so nothing is called) |
 | Observability (run ID, latency, provider, error category; redacted) | 1 | Partial: provider calls record provider, feature, outcome, error category, latency (no content). Graph run IDs come with the first graph |
+| LLM adapter (`app/providers/llm.py`): JSON-only output validated by Pydantic, no tools, every call through the guard; Groq transport (stdlib HTTP, no new dependency) | 3 | Built, not live: Groq is still a *candidate* (privacy review and account limits pending), so nothing is called. Tested with mocked HTTP and a fake approved provider |
 | Optional BYOK, encrypted at rest | 5 | Not started |
 | Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Tested |
 
@@ -342,7 +371,7 @@ Ownership, auth and uploads: Tested (Phases 1–3, see SECURITY.md).
 | Deletion ledger (DB + file, filed after commit, replay after restore, pruning) | Tested, including a real restore |
 | User-visible deletion status ("backups clear by") | Tested (API); shown in Settings |
 | Retention: interview/practice auto-delete, inactive accounts (notice then delete), log/token/export pruning, orphan files | Tested (API, maintenance runs) |
-| Incident workflow, maintenance mode | Not started |
+| Incident workflow, maintenance mode | Tested: service notices, maintenance pauses user changes (503), CLI to end sessions and resolve notices, runbook in SECURITY.md |
 
 ### §17: Admin Console (Phase 4)
 | Requirement | Status |
@@ -356,7 +385,8 @@ Ownership, auth and uploads: Tested (Phases 1–3, see SECURITY.md).
 | System health | Tested (DB size, disk, storage, queue, failed jobs; memory/load on Linux only; backups "not configured") |
 | Feedback and issues | Tested (user form in Settings with safe diagnostics; admin status and notes) |
 | Tamper-evident, searchable audit | Tested (hash chain + DB trigger; integrity check in console and CLI) |
-| Usage forecasts, incident timeline, maintenance mode | Not started (Ph 5) |
+| Incident timeline, maintenance mode | Tested (System health → Service notices) |
+| Usage forecasts | Not started (needs real provider usage) |
 
 ### §18: Infrastructure
 | Requirement | Ph | Status |
@@ -365,14 +395,15 @@ Ownership, auth and uploads: Tested (Phases 1–3, see SECURITY.md).
 | Postgres-backed job queue | 1/3 | Tested (decision 0008; worker also queues daily maintenance) |
 | Production hosting decision (OCI or alternative) | 5–6 | Not started |
 | Backups, restore drill, deletion ledger | 5 | Built and tested locally (encrypted bundles, verify, non-overwriting restore, drill 2026-12-17 ok). Not live: no host, no off-site destination, no schedule |
-| Deployment automation and rollback | 5 | Not started |
+| Deployment automation and rollback | 5 | Partial: `Dockerfile` (non-root, pinned), `compose.prod.yml` (internal DB network, read-only app containers, only Caddy public), `deploy/Caddyfile`. **Not built or run yet**; local rehearsal, rollback test and image-tag check are Phase 6 tasks |
 
 ### §19: PWA, offline and notifications (Phase 5)
 | Requirement | Status |
 |---|---|
 | Manifest and icons (incl. maskable) | Tested |
-| Service worker, offline shell, update handling | Not started |
-| Notifications with category controls | Not started |
+| Service worker, offline shell, update handling | Tested (offline shell e2e; `/api/` never cached). Update prompt never shown on the live interview page: built, manual check pending |
+| Notifications with category controls | Tested: in-app bell from own records, dismiss, categories, quiet hours. Browser notifications only while a tab is open (no push service): built, manual check pending |
+| Install guidance | Built (Settings → Install app; browser prompt where offered, short per-platform guidance otherwise) |
 
 ### §21: Testing and quality gates
 | Requirement | Status |

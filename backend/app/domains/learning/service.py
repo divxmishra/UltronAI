@@ -5,8 +5,8 @@ Upload → validate → store privately → background ingest (extract → chunk
 Grounded search: a question is matched only against chunks of the documents the user selected
 for that query (and owns). Results are the source passages themselves with their location, so
 nothing is generated and nothing comes from model knowledge. If no passage covers enough of the
-question, the answer is an explicit abstention. Generated answers, summaries and quizzes need
-an approved LLM and are reported as unavailable.
+question, the answer is an explicit abstention. Summaries and quizzes live in ``study.py`` and
+need an approved LLM; without one they are reported as unavailable.
 
 Uploaded text is untrusted data. Passages that look like instructions to an AI are flagged and
 shown with a warning; nothing in a document can trigger an action.
@@ -273,11 +273,18 @@ def delete_document(db: Session, user_id: uuid.UUID, doc_id: uuid.UUID) -> dict[
             q.document_ids = [x for x in q.document_ids if x != did]
             q.chunk_ids = [c for c in q.chunk_ids if c not in chunk_ids]
             touched += 1
+    from app.domains.learning import study
+
+    quizzes = study.delete_for_document(db, user_id, d.id)
     db.delete(d)  # chunks cascade
     db.commit()
     if key:
         get_storage(get_settings().storage_dir).delete(key)
-    return {"chunks_removed": len(chunk_ids), "history_entries_updated": touched}
+    return {
+        "chunks_removed": len(chunk_ids),
+        "history_entries_updated": touched,
+        "quizzes_removed": quizzes,
+    }
 
 
 # ── ingestion (worker) ────────────────────────────────────────────────────────────────────

@@ -1594,3 +1594,175 @@ select.input {
 .tip__list li + li {
   margin-top: var(--sp-1);
 }
+
+/* ── Top bar: notifications bell ─────────────────────────────────────────────── */
+.app-top__end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.bell-wrap {
+  position: relative;
+}
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.bell:hover {
+  background: var(--c-surface-2);
+}
+.bell__count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 1.2rem;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold, 600);
+  line-height: 1.2rem;
+  text-align: center;
+}
+.bell__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--sp-2));
+  width: min(22rem, calc(100vw - 2 * var(--sp-4)));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  z-index: 50;
+}
+@media (max-width: 599px) {
+  .bell__panel {
+    position: fixed;
+    left: var(--sp-4);
+    right: var(--sp-4);
+    top: 64px;
+    width: auto;
+  }
+}
+.bell__head {
+  font-weight: var(--fw-semibold, 600);
+  margin-bottom: var(--sp-2);
+}
+.bell__list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+.bell__item {
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.bell__title {
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-2);
+}
+.bell__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.bell__empty {
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+}
+.bell__settings {
+  font-size: var(--fs-sm);
+}
+
+/* ── App notices (offline, update ready, service status) ────────────────────── */
+.notices {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: calc(var(--tap-min) + var(--sp-7, 2.5rem));
+  z-index: 60;
+  display: grid;
+  gap: var(--sp-2);
+  width: min(24rem, calc(100vw - 2 * var(--sp-4)));
+}
+@media (min-width: 900px) {
+  .notices {
+    bottom: var(--sp-5);
+  }
+}
+.notice {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-left: 4px solid var(--c-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.notice__title {
+  font-weight: var(--fw-semibold, 600);
+}
+.notice__body {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.notice__actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+/* Settings fieldsets (notification categories) */
+.panel fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.panel legend {
+  font-weight: var(--fw-semibold, 600);
+  margin-bottom: var(--sp-2);
+}
+
+/* ---------- Learning Hub: summaries and quizzes ---------- */
+.lh-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.lh-opts > .field {
+  min-width: 9rem;
+}
+
+.lh-q {
+  display: grid;
+  gap: var(--sp-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.lh-cites {
+  display: grid;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+
+.lh-answer {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border-left: 3px solid var(--c-border, currentColor);
+}

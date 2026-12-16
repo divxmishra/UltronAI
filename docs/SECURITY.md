@@ -52,8 +52,41 @@ test. Everything else is a plan.
 - **Phase 4 (done, decision 0013):** permission-based admin access (CLI grants only),
   reauthentication for sensitive actions, hash-chained audit log with an append-only trigger,
   provider kill switch, no private content in the console.
-- **Phase 5:** dependency, container and secret scanning in CI, incident runbook, Postgres
-  row-level security as defence in depth.
+- **Phase 5 (in progress):** data rights and encrypted backups (decision 0014); incident
+  runbook and maintenance mode (below); secret scanning in CI. Still open: container scanning
+  (no application image yet), Postgres row-level security as defence in depth.
+
+## Incident runbook (CLAUDE.md §16)
+
+Commands run from `backend` on the server. Every step below is written to the admin audit log.
+
+1. **Classify.** Sev 1: data exposure or account takeover. Sev 2: a feature down or a provider
+   misbehaving. Sev 3: degraded or cosmetic.
+2. **Tell users.** Admin console → System health → Service notices: post a notice for the
+   affected area. For Sev 1, or to stop all changes, post *Whole service / Maintenance*: users
+   can still sign in and read, but every change is refused with `503 maintenance` until it is
+   resolved. Admins keep working.
+3. **Contain.**
+   - Provider compromised or misbehaving: Admin console → AI providers → Disable (kill switch;
+     no automatic fallback to another provider). Or set `ULTRON_PROVIDER_KILL_SWITCH` and restart.
+   - Job source: Admin console → Job sources → Pause or Disable.
+   - Accounts: restrict the account (console), or end sessions:
+     `python -m app.domains.admin.cli revoke-sessions --email … --reason "…"`,
+     or for everyone: `… revoke-sessions --all-users --reason "…"`.
+   - Credentials: rotate `ULTRON_SECRET_KEY` (signs everyone out), SMTP and provider keys in
+     `.env`; never paste them anywhere else.
+4. **Preserve evidence.** Copy the admin audit log (`… admin.cli verify-audit` must say ok),
+   the security events (Admin console → Security) and the server logs before changing more.
+   Take a backup (`python -m app.ops.backup create`).
+5. **Recover.** Fix, then restore from a backup if data was damaged (docs/BACKUP_RESTORE.md; the
+   deletion ledger is re-applied automatically).
+6. **End the notice.** Resolve it in the console, or `python -m app.domains.admin.cli
+   resolve-notices` if the console is unreachable.
+7. **Notify** affected users where required (legal review pending, CLAUDE.md §25 item 12) and
+   write a short post-incident review: timeline, cause, what changes.
+
+Suspicious accounts get temporary restrictions only; nothing deletes an account automatically
+because of a suspicion score.
 
 ## Reporting
 There is no public deployment yet. Report security issues privately to the developer.

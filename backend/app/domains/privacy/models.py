@@ -24,6 +24,7 @@ class LedgerKind(StrEnum):
     ROADMAP = "roadmap"
     CAREER_GOAL = "career_goal"
     PROFILE_FACT = "profile_fact"
+    LEARNING_QUIZ = "learning_quiz"
 
 
 class DeletionLedger(UUIDPk, Base):

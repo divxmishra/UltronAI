@@ -71,6 +71,10 @@ We do not claim complete erasure while a retained backup may still hold a copy.
 
 ## Browser storage
 - `localStorage`: theme (`ultron.theme`) and dismissed tips (`ultron.tip.*`). Nothing personal.
-- `sessionStorage`: the chosen onboarding path, cleared on sign-out.
+- `sessionStorage`: the chosen onboarding path (cleared on sign-out) and the ids of notices
+  already shown as browser notifications (`ultron.notified`, no content).
+- Service worker cache (`ultron-shell-*`): only the app's own HTML, CSS, JS, icons and
+  manifest. Nothing under `/api/` is ever cached, so no personal data is stored offline.
+- Browser notifications are opt-in and use detail-free text (no names, answers or file names).
 - Authentication material is never stored in browser storage. Exports are downloaded through a
   short-lived in-memory object URL that is revoked after the download starts.

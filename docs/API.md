@@ -81,6 +81,12 @@
 | GET | `/api/v1/learning/documents/{id}/passages/{ordinal}?context=0-3` | session | Cited passage with neighbouring passages |
 | POST | `/api/v1/learning/search` | session + CSRF | `{question, document_ids[1-10]}` → `{abstained, reason?, passages[{document_title, location, page, section, snippet, suspicious}], multiple_sources}`; `409 not_ready` |
 | GET / DELETE | `/api/v1/learning/history` | session (+CSRF) | Search history / clear it |
+| GET | `/api/v1/learning/ai` | session | `{available, note}`: whether an approved AI provider can serve summaries and quizzes |
+| POST | `/api/v1/learning/summaries` | session + CSRF | `{document_ids[1-10], length: concise\|detailed}` → `{points[{text, citations[]}], abstained, reason}`; `503 ai_unavailable` without an approved provider; not stored |
+| GET / POST | `/api/v1/learning/quizzes` | session (+CSRF) | List / create `{document_ids, count 3-10, difficulty easy\|medium\|hard, question_type multiple_choice\|true_false}`; `201`, answers hidden; `422 insufficient_content`; `503 ai_unavailable` |
+| GET / DELETE | `/api/v1/learning/quizzes/{id}` | session (+CSRF) | One quiz (answers hidden) / delete it and its attempts (deletion ledger) |
+| POST | `/api/v1/learning/quizzes/{id}/attempts` | session + CSRF | `{answers: [index\|null]}` → score (skipped ≠ wrong), revealed answers with citations |
+| GET | `/api/v1/learning/weak-topics` | session | Topics under 60 % over ≥2 answered questions in the last 30 attempts; topics are the cited document sections |
 | GET | `/api/v1/coaching/modes` | session | Practice modes and prompts (`prompts-v1`, draft). Checking key points are not sent |
 | GET / POST | `/api/v1/coaching/attempts[?mode=]` | session (+CSRF) | Last 50 attempts / `{mode, prompt_id, text ≤5000, input_mode text|voice, stt_confidence? 0–1, duration_seconds? ≤900}` → `201` with `comm-v1` metrics and tips. Voice-only fields are dropped for text. No audio field exists |
 | DELETE | `/api/v1/coaching/attempts/{id}` | session + CSRF | Delete one attempt (owner only) |
@@ -101,6 +107,13 @@
 | GET | `/api/v1/admin/system` | `system.read` | Measured health: DB, disk, storage, queue, failed jobs, memory/load where available |
 | GET / PATCH | `/api/v1/admin/feedback[/{id}]` | `support.manage` | Issues with safe diagnostics / `{status, admin_note?}` |
 | GET | `/api/v1/admin/audit[?action=&target_id=&page=]` | `audit.read` | Events + chain integrity result |
+| GET / POST / PATCH | `/api/v1/admin/incidents[/{id}]` | `system.read` / `incidents.manage` + reauth | Service notices / `{feature, status: degraded|unavailable|maintenance, message}` / `{status?, message?, action: update|resolve}` |
+| GET | `/api/v1/status` | none | Open service notices and whether maintenance is on. No personal data |
+| GET | `/api/v1/notifications` | session | Notices computed from your own records (`title`, detail-free `public_title`, `link`, `category`) + preferences |
+| POST | `/api/v1/notifications/dismiss` | session + CSRF | `{ids: [...]}` (max 50) |
+| PUT | `/api/v1/notifications/preferences` | session + CSRF | `{categories: {recovery|roadmap|profile|learning|security|system: bool}, browser, quiet_hours: {start, end} | null}` |
+
+**Maintenance:** while a *whole service / maintenance* notice is open, every POST/PUT/PATCH/DELETE answers `503 maintenance` except sign-in/out, `/account/reauth` and admin routes; admins are not blocked.
 | GET / PUT / DELETE | `/api/v1/career/saved[/{job_id}]` | session (+CSRF) | Saved jobs; `{status: interested|applied|interviewing|rejected|offer}`, set manually |
 
 **CSRF:** send `X-CSRF-Token` on every POST, PUT, PATCH and DELETE. Get the token from `/auth/csrf`

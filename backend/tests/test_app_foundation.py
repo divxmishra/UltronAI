@@ -127,7 +127,9 @@ def test_ready_reports_unavailable_without_leaking(settings) -> None:  # type: i
     from app.main import create_app
 
     def fail() -> dict[str, bool]:
-        raise OSError("connection to postgresql://ultron:SECRETPW@127.0.0.1 refused")
+        # Fake credentials: the test checks they never reach the response.
+        fake = "postgresql://ultron:SECRETPW@127.0.0.1"  # secret-scan: allow
+        raise OSError(f"connection to {fake} refused")
 
     original = db_session.check_database
     import app.api.v1.health as health

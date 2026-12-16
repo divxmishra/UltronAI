@@ -153,6 +153,7 @@ def _replay(db: Session, settings: Settings, row: DeletionLedger) -> bool:
     from app.domains.coaching import service as coaching
     from app.domains.interview import service as interview
     from app.domains.learning import service as learning
+    from app.domains.learning import study
     from app.domains.learning.models import LearningQuery
     from app.domains.privacy import service as privacy
     from app.domains.profile import service as profile
@@ -181,6 +182,8 @@ def _replay(db: Session, settings: Settings, row: DeletionLedger) -> bool:
             resume.delete_resume(db, settings, owner, sid)
         elif kind is LedgerKind.LEARNING_DOCUMENT:
             learning.delete_document(db, owner, sid)
+        elif kind is LedgerKind.LEARNING_QUIZ:
+            study.delete_quiz(db, owner, sid)
         elif kind is LedgerKind.INTERVIEW_SESSION:
             interview.delete_session(db, owner, sid)
         elif kind is LedgerKind.PRACTICE_ATTEMPT:

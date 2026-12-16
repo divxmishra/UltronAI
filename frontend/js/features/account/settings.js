@@ -6,6 +6,8 @@ import { alertBox, field, handleSubmit, passwordField, showError } from "../../c
 import { initThemePicker } from "../../core/theme.js";
 import { resetTips } from "../../core/ui.js";
 import { dataPanel } from "./data.js";
+import { installPanel } from "./install.js";
+import { notificationsPanel } from "./notify.js";
 import { currentUser, updateUser } from "../../core/session.js";
 
 function panel(title, ...body) {
@@ -246,6 +248,8 @@ export function settingsView() {
         announce("Tips will show again.");
       } }, "Show tips again"),
     ),
+    notificationsPanel(),
+    installPanel(),
     dataPanel(),
     feedbackPanel(),
   );
