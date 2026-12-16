@@ -214,6 +214,7 @@ export function sessionView({ query }) {
     on: false, // user wants to answer by voice
     support: null, // { state, lang, reason } from recognitionSupport()
     micReady: false,
+    micSilent: false, // last mic check measured almost no sound
     dict: null,
     listening: false,
     used: false, // the current answer contains dictated text
@@ -496,7 +497,7 @@ export function sessionView({ query }) {
       parts.push(h("div", { class: "iv-voice__head" }, h("h2", { class: "iv-subhead" }, "Voice"), toggle));
       if (!voice.on) {
         parts.push(h("p", { class: "panel__meta" }, "Optional. Speech is turned into text on this device; you can edit it before submitting."));
-        return slot.replaceChildren(...parts);
+        return slot.replaceChildren(...parts.filter(Boolean));
       }
       if (!voice.support) {
         parts.push(loading("Checking voice support…"));
@@ -507,12 +508,12 @@ export function sessionView({ query }) {
             voice.rerender?.();
           });
         });
-        return slot.replaceChildren(...parts);
+        return slot.replaceChildren(...parts.filter(Boolean));
       }
       const s = voice.support;
       if (s.state === "unavailable") {
         parts.push(h("p", { class: "notice" }, `Voice isn't available here: ${s.reason} Your interview continues in text; nothing changes.`));
-        return slot.replaceChildren(...parts);
+        return slot.replaceChildren(...parts.filter(Boolean));
       }
       if (s.state === "downloadable" || s.state === "downloading") {
         parts.push(
@@ -526,7 +527,7 @@ export function sessionView({ query }) {
             render();
           } }, s.state === "downloading" ? "Check again" : "Download speech pack"),
         );
-        return slot.replaceChildren(...parts);
+        return slot.replaceChildren(...parts.filter(Boolean));
       }
       if (!voice.micReady) {
         const meter = h("span", { class: "iv-meter__fill" });
@@ -537,14 +538,23 @@ export function sessionView({ query }) {
             e.currentTarget.disabled = true;
             e.currentTarget.textContent = "Listening… say a few words";
             const r = await micCheck((lvl) => (meter.style.width = `${Math.round(lvl * 100)}%`));
+            voice.micSilent = r.silent;
             if (r.ok) {
               voice.micReady = true;
-              announce("Microphone ready.");
+              announce(r.device ? `Microphone ready: ${r.device}.` : "Microphone ready.");
             } else status.show(r.reason);
             render();
-          } }, "Check microphone"),
+          } }, voice.micSilent ? "Check again" : "Check microphone"),
+          // A quiet microphone can fail the level check yet work for speech: never lock the user out.
+          voice.micSilent
+            ? h("button", { type: "button", class: "btn btn--secondary btn--sm", onclick: () => {
+                voice.micReady = true;
+                status.hide();
+                render();
+              } }, "Continue anyway")
+            : null,
         );
-        return slot.replaceChildren(...parts);
+        return slot.replaceChildren(...parts.filter(Boolean));
       }
       // Ready: dictation and read-aloud
       if (!voice.dict) {
@@ -589,7 +599,7 @@ export function sessionView({ query }) {
         caption,
         h("p", { class: "panel__meta" }, voice.voices.length ? "The question is always shown as text. Read-aloud uses a voice on this device." : "Read-aloud isn't available: no on-device voice for this language. The question is shown as text."),
       );
-      return slot.replaceChildren(...parts);
+      return slot.replaceChildren(...parts.filter(Boolean));
     };
     voice.rerender = render; // callbacks always update the panel on screen
     render();

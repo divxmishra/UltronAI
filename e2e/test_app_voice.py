@@ -56,6 +56,16 @@ FAKE_ON_DEVICE = """
 })();
 """
 
+# A microphone that grants access but delivers silence (muted, wrong device, or very quiet).
+SILENT_MIC = """
+(() => {
+  navigator.mediaDevices.getUserMedia = async () => {
+    const ctx = new AudioContext();
+    return ctx.createMediaStreamDestination().stream;
+  };
+})();
+"""
+
 NO_ON_DEVICE = """
 (() => {
   class CloudOnly {
@@ -115,6 +125,7 @@ def test_voice_dictation_on_device(mic_browser: Browser, base_url: str, mailpit:
     assert page.evaluate("window.__recStarts") == 0
     voice.get_by_role("button", name="Check microphone").click()
     expect(voice.get_by_role("button", name="Speak")).to_be_visible(timeout=15_000)
+    assert "null" not in voice.inner_text()  # empty slots never render as text
 
     voice.get_by_role("button", name="Speak").click()
     expect(page.get_by_label("Your answer")).to_have_value(re.compile("I built the API"))
@@ -164,4 +175,22 @@ def test_no_on_device_recognition_falls_back_to_text(
     )
     page.get_by_role("button", name="Submit answer").click()
     expect(page.locator("#main").get_by_text(re.compile(r"Question 2 of"))).to_be_visible()
+    c.close()
+
+
+def test_silent_microphone_never_locks_out_voice(
+    mic_browser: Browser, base_url: str, mailpit: Mailpit
+) -> None:
+    c = _ctx(mic_browser, FAKE_ON_DEVICE, base_url)
+    c.add_init_script(SILENT_MIC)
+    page = c.new_page()
+    _start_voice_interview(page, base_url, mailpit)
+    voice = page.locator(".iv-voice")
+    voice.get_by_role("button", name="Check microphone").click()
+    expect(page.get_by_text(re.compile("could barely hear anything"))).to_be_visible(timeout=15_000)
+    # The user can retry, or continue: a quiet microphone may still work for speech.
+    expect(voice.get_by_role("button", name="Check again")).to_be_visible()
+    voice.get_by_role("button", name="Continue anyway").click()
+    voice.get_by_role("button", name="Speak").click()
+    expect(page.get_by_label("Your answer")).to_have_value(re.compile("I built the API"))
     c.close()

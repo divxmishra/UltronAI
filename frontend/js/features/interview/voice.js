@@ -52,40 +52,55 @@ export async function installLanguage(lang) {
 
 /**
  * Ask for the microphone (only after the user pressed the button) and show a live level for a
- * few seconds. Nothing is recorded. Resolves { ok, reason }.
+ * few seconds. Nothing is recorded. Resolves { ok, silent, device, reason }.
+ *
+ * `silent` means access worked but we measured almost no sound. That can be a muted or wrong
+ * microphone, but also a very quiet one, so callers should let the user continue anyway.
  */
 export async function micCheck(onLevel, seconds = 4) {
-  if (!navigator.mediaDevices?.getUserMedia) return { ok: false, reason: "This browser can't use a microphone here." };
+  if (!navigator.mediaDevices?.getUserMedia) return { ok: false, silent: false, device: "", reason: "This browser can't use a microphone here." };
+  const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+  // Create the audio context inside the click, before any await, so the browser lets it run.
+  const ctx = Ctx ? new Ctx() : null;
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (err) {
+    ctx?.close();
     const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
     return {
       ok: false,
+      silent: false,
+      device: "",
       reason: denied
         ? "Microphone access was blocked. Allow it from the lock icon next to the address bar, then try again."
         : "No working microphone was found.",
     };
   }
-  const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+  const track = stream.getAudioTracks()[0];
+  const device = track?.label || "";
   let peak = 0;
-  if (Ctx) {
-    const ctx = new Ctx();
+  if (ctx) {
+    try {
+      await ctx.resume();
+    } catch {
+      /* measured below; a suspended context reads as silence */
+    }
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
+    analyser.fftSize = 1024;
     ctx.createMediaStreamSource(stream).connect(analyser);
-    const buf = new Uint8Array(analyser.fftSize);
+    const buf = new Float32Array(analyser.fftSize); // float: quiet laptop mics vanish in 8-bit data
     const end = performance.now() + seconds * 1000;
     await new Promise((resolve) => {
       const tick = () => {
-        analyser.getByteTimeDomainData(buf);
+        analyser.getFloatTimeDomainData(buf);
         let sum = 0;
-        for (const v of buf) sum += ((v - 128) / 128) ** 2;
-        const level = Math.min(1, Math.sqrt(sum / buf.length) * 4);
-        peak = Math.max(peak, level);
+        for (const v of buf) sum += v * v;
+        const rms = Math.sqrt(sum / buf.length);
+        const level = Math.min(1, rms * 8); // display scale; speech on a laptop mic ≈ 0.01–0.1 RMS
+        peak = Math.max(peak, rms);
         onLevel(level);
-        if (performance.now() < end) requestAnimationFrame(tick);
+        if (performance.now() < end) setTimeout(tick, 50);
         else resolve();
       };
       tick();
@@ -94,8 +109,15 @@ export async function micCheck(onLevel, seconds = 4) {
   }
   stream.getTracks().forEach((t) => t.stop());
   onLevel(0);
-  if (Ctx && peak < 0.05) return { ok: false, reason: "We couldn't hear anything. Check the microphone isn't muted and speak while testing." };
-  return { ok: true, reason: null };
+  if (ctx && peak < 0.003) {
+    return {
+      ok: false,
+      silent: true,
+      device,
+      reason: `We could barely hear anything${device ? ` from "${device}"` : ""}. Check it's the right microphone and not muted, or continue anyway.`,
+    };
+  }
+  return { ok: true, silent: false, device, reason: null };
 }
 
 // ── speech recognition (dictation into the answer box) ───────────────────────────────────
