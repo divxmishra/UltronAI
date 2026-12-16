@@ -239,3 +239,38 @@ export function scoreMeter(score, label = "Match score") {
     ),
   );
 }
+
+// ── First-use tips (CLAUDE.md §4/§5): short, dismissible, replayable from Settings ──
+// The "dismissed" flag is a non-sensitive per-device UI preference, like the theme.
+const TIP_PREFIX = "ultron.tip.";
+
+export function firstUseTip(key, title, points) {
+  try {
+    if (localStorage.getItem(TIP_PREFIX + key) === "dismissed") return null;
+  } catch {
+    /* storage blocked: show the tip */
+  }
+  const box = h(
+    "div",
+    { class: "tip", role: "note", "aria-label": title },
+    h("p", { class: "tip__title" }, title),
+    h("ul", { class: "tip__list" }, points.map((p) => h("li", {}, p))),
+    h("button", { type: "button", class: "btn btn--secondary btn--sm", onclick: () => {
+      try {
+        localStorage.setItem(TIP_PREFIX + key, "dismissed");
+      } catch {
+        /* ignore */
+      }
+      box.remove();
+    } }, "Got it"),
+  );
+  return box;
+}
+
+export function resetTips() {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(TIP_PREFIX)).forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
+}

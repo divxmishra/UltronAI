@@ -70,6 +70,8 @@ export function renderShell(root, active) {
     h("p", { class: "account__email" }, user ? user.email : ""),
     h("a", { href: "#/profile", class: "account__item" }, icon("user"), "Profile"),
     h("a", { href: "#/settings", class: "account__item" }, icon("settings"), "Settings"),
+    // Shown to admins only; every admin request is still permission-checked on the server.
+    user && user.role === "admin" ? h("a", { href: "#/admin", class: "account__item" }, icon("settings"), "Admin console") : null,
     h("button", { type: "button", class: "account__item", onclick: onSignOut }, icon("logout"), "Sign out"),
   );
   const toggleMenu = (open) => {

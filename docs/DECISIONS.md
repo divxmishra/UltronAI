@@ -16,6 +16,8 @@ dates, the decision, limitations and a revisit trigger.
 | [0009](decisions/0009-text-interview-runtime.md) | Text interview state machine, rule-based planning/follow-ups, `baseline-v1` evaluator; LangGraph deferred until an LLM node exists | Accepted (dev); question bank is draft |
 | [0010](decisions/0010-learning-hub-passage-mode.md) | Learning Hub retrieval with Postgres full-text and cited passages (no generation) until an LLM/embedding provider is approved | Accepted (dev) |
 | [0011](decisions/0011-on-device-voice.md) | Interview voice with browser on-device recognition (`processLocally`) and local voices only; no audio leaves the device; no cloud fallback | Accepted (dev); manual device checks pending |
+| [0012](decisions/0012-deterministic-roadmaps.md) | Deterministic `roadmap-v1` with proposals, diffs and approval; shared task progress; no external links; Progress from stored records only | Accepted (dev) |
+| [0013](decisions/0013-admin-console.md) | Admin Console: named permissions granted by CLI only, reauth for changes, hash-chained append-only audit, runtime provider kill switch, no private content | Accepted (dev) |
 
 ## Open verification tasks (CLAUDE.md §25)
 

@@ -29,6 +29,12 @@ export class ApiError extends Error {
   }
 }
 
+// Called when the server says the session is gone (expired, revoked or restricted).
+let onUnauthenticated = null;
+export function setUnauthenticatedHandler(fn) {
+  onUnauthenticated = fn;
+}
+
 export function setCsrfToken(token) {
   csrfToken = token || null;
 }
@@ -67,7 +73,11 @@ async function send(method, path, body) {
       data = null;
     }
   }
-  if (!response.ok) throw new ApiError(response.status, data);
+  if (!response.ok) {
+    const err = new ApiError(response.status, data);
+    if (response.status === 401 && err.code === "unauthenticated" && onUnauthenticated) onUnauthenticated();
+    throw err;
+  }
   return data;
 }
 

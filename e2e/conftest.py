@@ -73,15 +73,30 @@ def _fresh_database() -> str:
     return e2e_url
 
 
+_E2E: dict[str, str] = {}
+
+
+def admin_cli(*args: str) -> None:
+    """Run the local admin tool against the E2E database (no web route can grant admin)."""
+    subprocess.run(  # noqa: S603 — fixed argv
+        [sys.executable, "-m", "app.domains.admin.cli", *args],
+        cwd=ROOT / "backend",
+        env={**os.environ, "ULTRON_DATABASE_URL": _E2E["url"]},
+        check=True,
+        capture_output=True,
+    )
+
+
 @pytest.fixture(scope="session")
 def base_url() -> Iterator[str]:
     port = _free_port()
+    _E2E["url"] = _fresh_database()
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     env = {
         **os.environ,
         "ULTRON_ENVIRONMENT": "test",
         "ULTRON_LOG_LEVEL": "WARNING",
-        "ULTRON_DATABASE_URL": _fresh_database(),
+        "ULTRON_DATABASE_URL": _E2E["url"],
         "ULTRON_PUBLIC_BASE_URL": f"http://127.0.0.1:{port}",
         "ULTRON_RATE_LIMIT_SCALE": "50",  # many sign-ups from 127.0.0.1 in one run
         "ULTRON_STORAGE_DIR": str(ARTIFACTS / "storage"),

@@ -40,5 +40,19 @@ docker compose -f compose.dev.yml down                                    # stop
 All settings are environment variables with the `ULTRON_` prefix. See `.env.example`.
 - Never commit `.env`.
 - Never paste secrets into chat, issues or logs.
-- Kill-switch a provider with `ULTRON_PROVIDER_KILL_SWITCH=<id>[,<id>]` and restart. The
-  Phase 4 admin console makes this live.
+- Kill-switch a provider with `ULTRON_PROVIDER_KILL_SWITCH=<id>[,<id>]` and restart, or
+  live from Admin console → AI providers (no restart).
+
+## Admin access
+There is no web sign-up for administrators. Register and verify a normal account first, then
+grant permissions locally (decision 0013):
+
+```powershell
+cd backend
+..\.venv\Scripts\python -m app.domains.admin.cli grant --email you@example.com --perm all
+..\.venv\Scripts\python -m app.domains.admin.cli list
+..\.venv\Scripts\python -m app.domains.admin.cli verify-audit
+..\.venv\Scripts\python -m app.domains.admin.cli revoke --email you@example.com
+```
+
+Sign in again; "Admin console" appears in the account menu. Changes ask for your password.

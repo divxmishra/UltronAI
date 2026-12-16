@@ -3,7 +3,7 @@
 import { api } from "../../core/api.js";
 import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
-import { disclosure, emptyState, fmtDate, load, pageHeader, pill, scoreMeter } from "../../core/ui.js";
+import { disclosure, emptyState, firstUseTip, fmtDate, load, pageHeader, pill, scoreMeter } from "../../core/ui.js";
 
 const COMPONENT_LABEL = {
   required_skills: "Required skills",
@@ -96,7 +96,7 @@ function goalCard(g) {
       { class: "goal-card" },
       h("div", { class: "goal-card__head" }, h("h3", {}, g.target_role, g.is_primary ? pill("Primary", "accent") : null)),
       h("p", { class: "panel__meta" }, "Not enough detail to score yet. Add skills, experience or projects to see your fit."),
-      h("a", { class: "btn btn--secondary btn--sm", href: "#/profile" }, "Add details"),
+      h("div", { class: "fact-form__actions" }, h("a", { class: "btn btn--secondary btn--sm", href: "#/profile" }, "Add details"), roadmapLink(g)),
     );
   }
   return h(
@@ -112,11 +112,22 @@ function goalCard(g) {
       ? h("p", { class: "goal-card__gap" }, h("strong", {}, "Skill gaps: "), missing.map((m) => m.join(" or ")).join(", "))
       : h("p", { class: "goal-card__gap" }, "No required-skill gaps found in your confirmed profile."),
     d,
+    h("div", { class: "fact-form__actions" }, roadmapLink(g)),
   );
 }
 
+function roadmapLink(g) {
+  return h("a", { class: "btn btn--secondary btn--sm", href: `#/career/roadmap?goal=${g.goal_id}`, "aria-label": `Roadmap for ${g.target_role}` }, "Roadmap");
+}
+
 function overviewBody(ov) {
-  const parts = [];
+  const parts = [
+    firstUseTip("career", "How fit scores work", [
+      "Scores use only facts you've confirmed in your profile.",
+      "Open the score details to see each part and your skill gaps.",
+      "A roadmap turns the gaps into tasks; nothing changes without your OK.",
+    ]),
+  ];
   parts.push(
     h(
       "p",

@@ -76,6 +76,26 @@
 | GET | `/api/v1/learning/documents/{id}/passages/{ordinal}?context=0-3` | session | Cited passage with neighbouring passages |
 | POST | `/api/v1/learning/search` | session + CSRF | `{question, document_ids[1-10]}` → `{abstained, reason?, passages[{document_title, location, page, section, snippet, suspicious}], multiple_sources}`; `409 not_ready` |
 | GET / DELETE | `/api/v1/learning/history` | session (+CSRF) | Search history / clear it |
+| GET | `/api/v1/coaching/modes` | session | Practice modes and prompts (`prompts-v1`, draft). Checking key points are not sent |
+| GET / POST | `/api/v1/coaching/attempts[?mode=]` | session (+CSRF) | Last 50 attempts / `{mode, prompt_id, text ≤5000, input_mode text|voice, stt_confidence? 0–1, duration_seconds? ≤900}` → `201` with `comm-v1` metrics and tips. Voice-only fields are dropped for text. No audio field exists |
+| DELETE | `/api/v1/coaching/attempts/{id}` | session + CSRF | Delete one attempt (owner only) |
+| GET / POST | `/api/v1/roadmaps` | session (+CSRF) | Goals with roadmap summary / `{goal_id, hours_per_week 1–60}` → `201` with version 1 **proposed**. `409 exists / no_catalogue_role / goal_inactive` |
+| GET / PATCH / DELETE | `/api/v1/roadmaps/{id}` | session (+CSRF) | Detail (accepted tasks with status and due dates, pending proposal with diff, `update_available`, skills: learning vs in profile) / `{hours_per_week?, reschedule_from_today?}` / delete |
+| POST | `/api/v1/roadmaps/{id}/proposals` | session + CSRF | Propose an update from the current profile. `409 no_change` |
+| POST | `/api/v1/roadmaps/{id}/versions/{n}/decision` | session + CSRF | `{decision: accept|reject}`. `409 already_decided` |
+| PUT | `/api/v1/roadmaps/tasks/{task_key}/progress` | session + CSRF | `{status: not_started|in_progress|done|skipped, evidence_note?}`. Only keys in your roadmaps |
+| GET | `/api/v1/progress` | session | Roadmaps, interviews (grouped like-for-like), practice per mode, Learning Hub counts. Stored records only |
+| GET / POST | `/api/v1/feedback` | session (+CSRF) | Own feedback / `{category: bug|idea|content|account|other, message 5–2000, route?, app_version?, request_id?}`. 10 per day |
+| GET | `/api/v1/admin/me` | admin | Your permissions. **All `/admin/*` routes:** `404` for non-admins, `403 forbidden` without the permission, `403 reauth_required` for sensitive changes without a recent `/account/reauth` |
+| GET | `/api/v1/admin/overview` | any admin | Counts: users, queue, providers, sources, open feedback |
+| GET | `/api/v1/admin/users[?q=&status=&page=]`, `/admin/users/{id}` | `users.read` | Account metadata, counts, security event types, admin actions. No private content |
+| POST | `/api/v1/admin/users/{id}/restrict` / `unrestrict` | `users.restrict` + reauth | `{reason}`. Revokes sessions. `409` for admins/self |
+| GET / POST | `/api/v1/admin/providers[/{id}]` | `providers.read` / `providers.manage` + reauth | Status snapshot / `{disabled, reason}` kill switch |
+| GET / POST | `/api/v1/admin/sources[/{id}]` | `sources.read` / `sources.manage` + reauth | Registry / `{action: pause|resume|disable, reason}` |
+| GET | `/api/v1/admin/security[?type=&page=]` | `security.read` | Security events |
+| GET | `/api/v1/admin/system` | `system.read` | Measured health: DB, disk, storage, queue, failed jobs, memory/load where available |
+| GET / PATCH | `/api/v1/admin/feedback[/{id}]` | `support.manage` | Issues with safe diagnostics / `{status, admin_note?}` |
+| GET | `/api/v1/admin/audit[?action=&target_id=&page=]` | `audit.read` | Events + chain integrity result |
 | GET / PUT / DELETE | `/api/v1/career/saved[/{job_id}]` | session (+CSRF) | Saved jobs; `{status: interested|applied|interviewing|rejected|offer}`, set manually |
 
 **CSRF:** send `X-CSRF-Token` on every POST, PUT, PATCH and DELETE. Get the token from `/auth/csrf`

@@ -10,6 +10,15 @@
 |---|---|
 | 0001 | Baseline: `CREATE EXTENSION vector` |
 | 0002 | `users` (case-insensitive unique email), `auth_identities`, `user_sessions` (token and CSRF hashes only), `one_time_tokens` (hash, expiry, single-use, sign-up-bound password hash), `rate_limit_buckets`, `security_events`, `email_deliveries` (no bodies) |
+| 0003 | Profile with provenance: `profiles`, `education_entries`, `experience_entries`, `projects`, `skills`, `certifications`, `profile_events`; `career_goals`; career: `job_sources`, `job_source_runs`, `jobs`, `job_status_events`, `job_feedback`, `saved_jobs`, `match_records` |
+| 0004 | `resumes`, `resume_versions`; Postgres job queue `background_jobs` |
+| 0005 | `interview_sessions`, `interview_events` (idempotency), `interview_turns`, `interview_reports`, `interview_disputes` |
+| 0006 | `learning_documents`, `document_chunks` (generated `tsvector` + GIN index), `learning_queries` |
+| 0007 | `provider_usage` (metadata only, no content), `provider_circuits` |
+| 0008 | `interview_turns.input_mode`, `interview_turns.stt_confidence` |
+| 0009 | `practice_attempts` (speaking practice text and `comm-v1` metrics; no audio) |
+| 0010 | `roadmaps` (one per goal), `roadmap_versions` (proposed/accepted/rejected/superseded, basis, tasks, diff), `roadmap_task_progress` (per user and task key) |
+| 0011 | `admin_grants`, `admin_audit_events` (hash chain; trigger blocks UPDATE and DELETE before 365 days), `feedback_issues`, `provider_controls` |
 
 Commands (from the repository root):
 

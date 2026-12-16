@@ -4,7 +4,7 @@ import { announce } from "../../core/a11y.js";
 import { api } from "../../core/api.js";
 import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
-import { emptyState, fmtDate, load, loading, pageHeader, pill } from "../../core/ui.js";
+import { emptyState, firstUseTip, fmtDate, load, loading, pageHeader, pill } from "../../core/ui.js";
 
 const MAX_MB = 20;
 const STATUS = {
@@ -326,5 +326,10 @@ export function learningView() {
       );
   }
   refresh();
-  return h("div", { class: "page" }, pageHeader("Learning Hub", "Search your own notes and documents, with citations."), slot);
+  const tip = firstUseTip("learning", "How the Learning Hub works", [
+    "Upload PDF, DOCX, TXT, PPTX or Markdown (up to 20 MB). Files stay private to you.",
+    "Tick the documents to search for each question.",
+    "Answers are passages from those documents, with a link to the exact place. If they don't cover it, we say so.",
+  ]);
+  return h("div", { class: "page" }, pageHeader("Learning Hub", "Search your own notes and documents, with citations."), tip, slot);
 }

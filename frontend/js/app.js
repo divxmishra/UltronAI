@@ -1,8 +1,9 @@
 // App entry: restore session, register routes, render guest or authenticated layout.
 import { announce, focusHeading } from "./core/a11y.js";
 import { h } from "./core/dom.js";
-import { parseLocation, route, setNotFound, startRouter } from "./core/router.js";
-import { restore } from "./core/session.js";
+import { setUnauthenticatedHandler } from "./core/api.js";
+import { parseLocation, resolve, route, setNotFound, startRouter } from "./core/router.js";
+import { restore, sessionEnded } from "./core/session.js";
 import { renderShell } from "./core/shell.js";
 import { initThemePicker } from "./core/theme.js";
 import { settingsView } from "./features/account/settings.js";
@@ -14,8 +15,12 @@ import {
   resetView,
   verifyView,
 } from "./features/auth/views.js";
+import { adminView } from "./features/admin/views.js";
+import { roadmapView } from "./features/career/roadmap.js";
 import { careerView } from "./features/career/views.js";
-import { dashboardView, sectionView } from "./features/home/views.js";
+import { dashboardView } from "./features/home/views.js";
+import { practiceView } from "./features/interview/practice.js";
+import { progressView } from "./features/progress/views.js";
 import { reportView, sessionView, studioView } from "./features/interview/views.js";
 import { learningView } from "./features/learning/views.js";
 import { resumeView } from "./features/profile/resume.js";
@@ -36,13 +41,17 @@ route("/reset", { title: "Choose a new password", view: resetView });
 route("/dashboard", { auth: true, nav: "dashboard", title: "Dashboard", view: dashboardView });
 route("/welcome", { auth: true, nav: "dashboard", title: "Welcome", view: dashboardView });
 route("/career", { auth: true, nav: "career", title: "Career Intelligence", view: careerView });
+route("/career/roadmap", { auth: true, nav: "career", title: "Roadmap", view: roadmapView });
 route("/interview", { auth: true, nav: "interview", title: "Interview Studio", view: studioView });
 route("/interview/session", { auth: true, nav: "interview", title: "Interview", view: sessionView });
 route("/interview/report", { auth: true, nav: "interview", title: "Interview report", view: reportView });
+route("/interview/practice", { auth: true, nav: "interview", title: "Speaking practice", view: practiceView });
 route("/learning", { auth: true, nav: "learning", title: "Learning Hub", view: learningView });
-route("/progress", { auth: true, nav: "progress", title: "Progress", view: sectionView("progress") });
+route("/progress", { auth: true, nav: "progress", title: "Progress", view: progressView });
 route("/settings", { auth: true, nav: null, title: "Settings", view: settingsView });
 route("/profile", { auth: true, nav: null, title: "Your profile", view: profileView });
+// Separate, permission-protected area; not in the primary navigation (CLAUDE.md §3, §17).
+route("/admin", { auth: true, nav: null, title: "Admin console", view: adminView });
 route("/profile/resume", { auth: true, nav: null, title: "Resumes", view: resumeView });
 route("/onboarding", { auth: true, nav: null, title: "Set up your profile", view: onboardingView });
 route("/", { auth: true, nav: "dashboard", title: "Dashboard", view: dashboardView });
@@ -94,6 +103,13 @@ function notFoundView() {
     h("a", { class: "btn btn--primary btn--block", href: "#/dashboard" }, "Go to dashboard"),
   );
 }
+
+// A 401 on any request means the session is gone: clear it and go to sign-in (keeps the
+// requested page as ?next=). Drafts already saved on the server are unaffected.
+setUnauthenticatedHandler(() => {
+  sessionEnded();
+  resolve();
+});
 
 async function boot() {
   try {

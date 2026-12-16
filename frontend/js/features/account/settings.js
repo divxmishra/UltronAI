@@ -4,6 +4,7 @@ import { announce } from "../../core/a11y.js";
 import { h } from "../../core/dom.js";
 import { alertBox, field, handleSubmit, passwordField, showError } from "../../core/form.js";
 import { initThemePicker } from "../../core/theme.js";
+import { resetTips } from "../../core/ui.js";
 import { currentUser, updateUser } from "../../core/session.js";
 
 function panel(title, ...body) {
@@ -175,6 +176,57 @@ function formatTime(iso) {
   }
 }
 
+const CATEGORIES = [
+  ["bug", "Something isn't working"],
+  ["idea", "Idea or request"],
+  ["content", "Wrong or unclear content"],
+  ["account", "Account or privacy"],
+  ["other", "Other"],
+];
+
+function feedbackPanel() {
+  const alert = alertBox();
+  const category = h("select", { id: "fb-cat", class: "input" }, CATEGORIES.map(([v, l]) => h("option", { value: v }, l)));
+  const message = h("textarea", { id: "fb-msg", class: "input", rows: 4, maxlength: 2000, required: true });
+  const submit = h("button", { type: "submit", class: "btn btn--primary" }, "Send feedback");
+  const list = h("ul", { class: "iv-history", role: "list" });
+  const renderList = (items) =>
+    list.replaceChildren(...items.slice(0, 5).map((i) => h("li", { class: "iv-history__item" }, h("div", {}, h("p", { class: "iv-history__title" }, i.message), h("p", { class: "panel__meta" }, `${formatTime(i.created_at)} · ${i.status.replace("_", " ")}`)))));
+  const form = h(
+    "form",
+    { class: "stack", novalidate: true },
+    alert,
+    h("p", { class: "panel__meta" }, "Only your message, the page you were on and the app version are sent. We never attach your documents, answers or profile."),
+    h("div", { class: "field" }, h("label", { for: "fb-cat" }, "Type"), category),
+    h("div", { class: "field" }, h("label", { for: "fb-msg" }, "Message"), message),
+    h("div", { class: "fact-form__actions" }, submit),
+    list,
+  );
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    alert.hide();
+    if (message.value.trim().length < 5) {
+      alert.show("Please write a few words so we can help.");
+      message.focus();
+      return;
+    }
+    submit.disabled = true;
+    try {
+      await api.post("/feedback", { category: category.value, message: message.value.trim(), route: "#/settings" });
+      message.value = "";
+      alert.show("Thanks. Your feedback was sent.", "success");
+      announce("Feedback sent.");
+      renderList(await api.get("/feedback"));
+    } catch (err) {
+      showError(err, { alert });
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  api.get("/feedback").then(renderList).catch(() => {});
+  return panel("Send feedback", form);
+}
+
 export function settingsView() {
   return h(
     "div",
@@ -184,5 +236,15 @@ export function settingsView() {
     themePanel(),
     passwordPanel(),
     sessionsPanel(),
+    panel(
+      "Tips",
+      h("p", { class: "panel__meta" }, "Short guidance shown the first time you open a section."),
+      h("button", { type: "button", class: "btn btn--secondary btn--sm", onclick: (e) => {
+        resetTips();
+        e.currentTarget.textContent = "Tips will show again";
+        announce("Tips will show again.");
+      } }, "Show tips again"),
+    ),
+    feedbackPanel(),
   );
 }

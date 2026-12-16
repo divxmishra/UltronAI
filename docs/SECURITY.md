@@ -49,8 +49,9 @@ test. Everything else is a plan.
   - Document sandboxing: no macros or active content, decompression limits.
   - Prompt-injection isolation.
   - Per-user retrieval filter enforced in SQL.
-- **Phase 4:** Admin role-based access, reauthentication for sensitive actions, tamper-evident
-  audit log.
+- **Phase 4 (done, decision 0013):** permission-based admin access (CLI grants only),
+  reauthentication for sensitive actions, hash-chained audit log with an append-only trigger,
+  provider kill switch, no private content in the console.
 - **Phase 5:** dependency, container and secret scanning in CI, incident runbook, Postgres
   row-level security as defence in depth.
 

@@ -1,0 +1,104 @@
+{
+  "version": "prompts-v1",
+  "status": "draft",
+  "note": "Original practice prompts written for ULTRON AI. Draft: needs developer review.",
+  "modes": {
+    "read_aloud": {
+      "label": "Read aloud",
+      "goal": "Read the passage clearly at a steady pace.",
+      "prompts": [
+        {
+          "id": "ra-en-1",
+          "language": "en",
+          "text": "A good explanation starts with the problem. Say who had the problem, why it mattered, and what changed after you solved it. Keep each sentence short, and pause briefly between ideas so the listener can follow.",
+          "key_points": []
+        },
+        {
+          "id": "ra-en-2",
+          "language": "en",
+          "text": "Our team moved the reports from a weekly spreadsheet to a small web page. The page loads in two seconds, updates every morning, and shows only the numbers each manager needs. Fewer people now ask for manual exports.",
+          "key_points": []
+        },
+        {
+          "id": "ra-hi-1",
+          "language": "hi",
+          "text": "किसी भी समस्या को समझाने के लिए पहले बताइए कि समस्या क्या थी। फिर बताइए कि आपने क्या किया और उसका नतीजा क्या निकला। छोटे वाक्य बोलिए और हर बात के बीच थोड़ा रुकिए।",
+          "key_points": []
+        }
+      ]
+    },
+    "concise": {
+      "label": "Concise answers",
+      "goal": "Answer in about 60 words or fewer.",
+      "target_max_words": 60,
+      "prompts": [
+        {"id": "co-en-1", "language": "en", "text": "In under a minute, what do you do and what are you good at?", "key_points": []},
+        {"id": "co-en-2", "language": "en", "text": "Briefly, why do you want to work in this field?", "key_points": []},
+        {"id": "co-en-3", "language": "en", "text": "Describe your strongest skill in two or three sentences.", "key_points": []}
+      ]
+    },
+    "structured": {
+      "label": "Structured answers",
+      "goal": "Use a clear structure: situation, what you did, and the result.",
+      "prompts": [
+        {"id": "st-en-1", "language": "en", "text": "Tell me about a time you had to finish work under a tight deadline.", "key_points": []},
+        {"id": "st-en-2", "language": "en", "text": "Describe a time you disagreed with a teammate and how it ended.", "key_points": []},
+        {"id": "st-en-3", "language": "en", "text": "Tell me about a mistake you made and what you learned.", "key_points": []}
+      ]
+    },
+    "spontaneous": {
+      "label": "Spontaneous speaking",
+      "goal": "Speak for about a minute without preparing.",
+      "target_min_seconds": 45,
+      "prompts": [
+        {"id": "sp-en-1", "language": "en", "text": "Talk about a tool or app you use every day and why.", "key_points": []},
+        {"id": "sp-en-2", "language": "en", "text": "Describe something new you learned this month.", "key_points": []},
+        {"id": "sp-hi-1", "language": "hinglish", "text": "Apne favourite subject ya hobby ke baare mein ek minute bolo.", "key_points": []}
+      ]
+    },
+    "summarize": {
+      "label": "Summarise",
+      "goal": "Summarise the passage in your own words, much shorter than the original.",
+      "prompts": [
+        {
+          "id": "su-en-1",
+          "language": "en",
+          "text": "A small online shop noticed that many customers left at the payment step. The team found that the page asked for the same address twice and took eight seconds to load. They removed the duplicate form, compressed the images, and moved payment options to the top. Over the next month, completed orders rose by about a fifth, and support emails about failed payments fell sharply.",
+          "key_points": ["customers left at payment", "duplicate address form", "slow page load", "orders increased"]
+        },
+        {
+          "id": "su-en-2",
+          "language": "en",
+          "text": "A college club wanted more students at its coding sessions. Attendance was low because sessions clashed with exams and notices went out only on one noticeboard. The club moved sessions to weekends, posted reminders in class groups, and started each session with a short beginner exercise. Attendance doubled within two months, and more first-year students joined.",
+          "key_points": ["low attendance", "clashed with exams", "moved to weekends", "attendance doubled"]
+        }
+      ]
+    },
+    "project": {
+      "label": "Project explanation",
+      "goal": "Explain a project: the problem, your role, how you built it, and the result.",
+      "prompts": [
+        {"id": "pr-en-1", "language": "en", "text": "Explain one project you are proud of to someone outside your field.", "key_points": []},
+        {"id": "pr-en-2", "language": "en", "text": "Walk me through the hardest technical decision in one of your projects.", "key_points": []}
+      ]
+    },
+    "hr": {
+      "label": "HR responses",
+      "goal": "Answer common HR questions clearly and honestly.",
+      "prompts": [
+        {"id": "hr-en-1", "language": "en", "text": "Where do you see yourself in three years?", "key_points": []},
+        {"id": "hr-en-2", "language": "en", "text": "Why should we hire you?", "key_points": []},
+        {"id": "hr-hi-1", "language": "hi", "text": "अपने बारे में बताइए।", "key_points": []}
+      ]
+    },
+    "technical": {
+      "label": "Technical explanations",
+      "goal": "Explain a concept simply, with an example.",
+      "prompts": [
+        {"id": "te-en-1", "language": "en", "text": "Explain what an API is, with an everyday example.", "key_points": ["interface between programs", "request and response", "example"]},
+        {"id": "te-en-2", "language": "en", "text": "Explain the difference between a list and a dictionary (or map).", "key_points": ["ordered by position", "key value pairs", "lookup by key", "example"]},
+        {"id": "te-en-3", "language": "en", "text": "Explain what version control is and why teams use it.", "key_points": ["tracks changes", "history", "collaboration", "revert"]}
+      ]
+    }
+  }
+}

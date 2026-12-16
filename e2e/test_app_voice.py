@@ -194,3 +194,27 @@ def test_silent_microphone_never_locks_out_voice(
     voice.get_by_role("button", name="Speak").click()
     expect(page.get_by_label("Your answer")).to_have_value(re.compile("I built the API"))
     c.close()
+
+
+def test_practice_dictation_on_device(
+    mic_browser: Browser, base_url: str, mailpit: Mailpit
+) -> None:
+    c = _ctx(mic_browser, FAKE_ON_DEVICE, base_url)
+    page = c.new_page()
+    email = _email()
+    register(page, base_url, email)
+    verify(page, mailpit, email)
+    page.goto(f"{base_url}/app/#/interview/practice")
+    page.get_by_label("Practice mode").select_option("hr")
+    page.get_by_role("button", name="Use voice").click()
+    assert page.evaluate("window.__recStarts") == 0  # nothing until Speak
+    page.get_by_role("button", name="Check microphone").click()
+    page.get_by_role("button", name="Speak").click(timeout=15_000)
+    expect(page.get_by_label("Your answer")).to_have_value(re.compile("I built the API"))
+    page.get_by_role("button", name="Stop").click()
+    assert page.evaluate("window.__recProcessLocally") == [True]
+    page.get_by_role("button", name="Get feedback").click()
+    expect(page.get_by_role("heading", name="Feedback")).to_be_visible()
+    expect(page.get_by_text(re.compile("never counts against you"))).to_be_visible()
+    expect(page.locator(".iv-history__title").first).to_contain_text("Voice")
+    c.close()

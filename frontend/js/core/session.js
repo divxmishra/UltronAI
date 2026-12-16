@@ -45,6 +45,14 @@ export async function signOut() {
   }
 }
 
+/** The server ended the session (expiry, revocation, restriction): forget it locally. */
+export function sessionEnded() {
+  if (!user) return;
+  setCsrfToken(null);
+  setUser(null);
+  clearLocalHints();
+}
+
 export function updateUser(next) {
   setUser(next);
 }

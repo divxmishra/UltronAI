@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import DateTime, Float, Integer, String, Uuid, func, select, text
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, Uuid, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -74,6 +74,26 @@ class ProviderUsage(UUIDPk, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()"), index=True
     )
+
+
+class ProviderControl(Base):
+    """Runtime kill switch set from the Admin Console. Disabling stops new calls at once;
+    there is never an automatic fallback to another provider (CLAUDE.md §16)."""
+
+    __tablename__ = "provider_controls"
+
+    provider_id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reason: Mapped[str | None] = mapped_column(String(300))
+    updated_by: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+def admin_disabled(db: Session, provider_id: str) -> bool:
+    c = db.get(ProviderControl, provider_id)
+    return bool(c and c.disabled)
 
 
 class ProviderCircuit(Base):
@@ -198,6 +218,10 @@ def guarded_call[T](
         _record(db, provider_id, capability, feature, user_id, "refused", "not_usable", None, 0)
         db.commit()
         raise exc from None
+    if admin_disabled(db, provider_id):
+        _record(db, provider_id, capability, feature, user_id, "refused", "admin_disabled", None, 0)
+        db.commit()
+        raise ProviderUnavailableError(capability, "disabled by an administrator")
     at = now()
     if circuit_open(db, provider_id, at):
         _record(db, provider_id, capability, feature, user_id, "refused", "circuit_open", None, 0)
@@ -307,9 +331,10 @@ def status_snapshot(
                 "name": e.name,
                 "capabilities": sorted(c.value for c in e.capabilities),
                 "status": e.status.value,
-                "usable": why_not_usable(e, reg.settings) is None,
+                "usable": why_not_usable(e, reg.settings) is None and not admin_disabled(db, e.id),
                 "reason": why_not_usable(e, reg.settings),
                 "circuit_open": circuit_open(db, e.id, at),
+                "admin_disabled": admin_disabled(db, e.id),
                 "last_24h": {str(k): int(v) for k, v in rows},
             }
         )

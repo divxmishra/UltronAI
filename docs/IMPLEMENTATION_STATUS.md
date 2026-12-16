@@ -182,7 +182,7 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Rate limiting, reauthentication for sensitive actions, no public admin signup | Tested (API); there is no admin signup route |
 | Email delivery: local capture, idempotent, bounded retries (decision 0007) | Tested; production provider not selected |
 | Adaptive onboarding (resume or manual, skippable, progress) | Tested (e2e manual path; resume path via /profile/resume) |
-| First-use guidance (interview, Learning Hub, returning user) | Not started |
+| First-use guidance (interview, Learning Hub, career, returning user) | Tested (dismissible tips, `role=note`, replay from Settings → "Show tips again"; dashboard next action covers pending roadmap reviews). Optional demo interview not built |
 
 ### §6: Profile and resume (Phase 1)
 | Requirement | Status |
@@ -214,11 +214,13 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 ### §8: Goals and roadmaps (Phase 4)
 | Requirement | Status |
 |---|---|
-| Multiple goals, one primary, shared foundations | Goals: Tested. Shared foundations: Ph 4 |
-| Evidence-based roadmap with tasks (objective … assessment) | Not started |
-| Verified free resources, no fabricated links | Not started |
-| Scheduling, missed-task recovery, approval diffs | Not started |
-| Learning progress vs demonstrated proficiency vs confirmed skill | Not started |
+| Multiple goals, one primary, shared foundations | Tested (task progress keyed by skill, shared across roadmaps) |
+| Evidence-based roadmap with tasks (objective … assessment) | Tested: deterministic `roadmap-v1` from the match result; every task has objective, instructions, deliverable, difficulty, hours, assessment, prerequisites (decision 0012) |
+| Verified free resources, no fabricated links | Partial: no external links at all; links only to ULTRON features. A curated, checked free-resource list needs developer review |
+| Scheduling, missed-task recovery, approval diffs | Tested (hours per week, due dates, overdue, reschedule from today; proposals with added/removed diff; accept/reject) |
+| Learning progress vs demonstrated proficiency vs confirmed skill | Tested: task completion never touches the profile; per-skill learning count vs "in confirmed profile" shown separately. Demonstrated proficiency needs an approved evaluator |
+| Learning-to-roadmap links, quizzes | Partial: tasks link to Learning Hub/Speaking practice/Interview Studio; quizzes need an LLM |
+| Live vacancy patterns in roadmaps | Blocked: no approved job source |
 
 ### Phase 2, slice 1: on-device voice and provider guard (2026-12-16)
 
@@ -236,6 +238,45 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 
 ---
 
+### Phase 2, slice 2: speaking practice (2026-12-16)
+
+**Scope:** `coaching` domain: prompt bank `prompts-v1` (draft, original text, English/Hindi/Hinglish), `comm-v1` metrics (deterministic, versioned; no accent, personality or confidence inference; code-switching not penalised), attempts with history and delete (migration 0009, bounded to 500 per user). Frontend `#/interview/practice` with on-device voice (same rules as decision 0011), mic check with "Continue anyway", speaking-time pace. Mic check fix: float level measurement, device name shown, never locks voice out.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_coaching.py` | **8 passed** |
+| `pytest e2e/test_app_practice.py e2e/test_app_voice.py` (Chromium) | **8 passed** (text flow, delete, axe dark/light, 360 px no overflow, on-device dictation in practice, silent mic) |
+| Manual (real microphone, Android) | **not run** |
+
+---
+
+### Phase 4, slice 1: roadmaps and Progress (2026-12-17)
+
+**Scope:** `roadmap` domain (migration 0010: `roadmaps`, `roadmap_versions`, `roadmap_task_progress`): proposals with basis and diff, accept/reject, update-available detection, shared task progress, schedule and reschedule. `progress` domain: one read-only overview from stored records. Frontend `#/career/roadmap?goal=` (short "next tasks" list, details on demand) and `#/progress` (replaces the placeholder). Decision 0012.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_roadmap.py tests/test_progress.py` | **7 passed** |
+| `pytest e2e/test_app_roadmap.py` (Chromium) | **4 passed** (approve, progress, profile change → diff → reject, Progress page, axe dark/light, 360 px) |
+| Manual Android | **not run** |
+
+---
+
+### Phase 4, slice 2: Admin Console and feedback (2026-12-17)
+
+**Scope:** `admin` domain (migration 0011: `admin_grants`, `admin_audit_events` with append-only trigger, `feedback_issues`, `provider_controls`), CLI `python -m app.domains.admin.cli`, `/api/v1/admin/*`, `/api/v1/feedback`, frontend `#/admin` (tabs by permission, password dialog for sensitive actions) and a feedback panel in Settings. Decision 0013.
+
+| Suite | Result |
+|---|---|
+| `pytest tests/test_admin.py` | **6 passed** |
+| `pytest e2e/test_app_admin.py` (Chromium) | **3 passed** (grant via CLI, sensitive action needs password, restriction ends the session, feedback flow, axe dark/light on every tab) |
+| `pytest` (backend, full) | **211 passed**; ruff, ruff format, mypy clean |
+| `pytest e2e` (full, Playwright Chromium) | **63 passed** |
+
+Fixes found by the full run: the app now sends you to sign-in when the server ends the session (expiry, revocation, restriction) instead of leaving a broken page; the admin tables got a named action column and a proper heading order; the dashboard's next step after confirming a profile is now "Plan your path to …" (roadmap) rather than the score, and the onboarding e2e was updated to match that intended change.
+
+---
+
 ### §9: Interview Studio (text: Phase 1; voice: Phase 2)
 | Requirement | Status |
 |---|---|
@@ -250,7 +291,7 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Compare only same role/type/language, difficulty ±1, same rubric | Tested |
 | Voice: consent, readiness check, STT confidence, correction, interruptible TTS, text fallback | Tested with a scripted recogniser (decision 0011, on-device only); real-device check pending |
 | No raw audio retention; no accent, personality or psychological scoring | Tested: audio never leaves the browser; only text, mode and confidence are stored; low confidence adds a note and never lowers a score |
-| Communication coaching and practice modes | Partial: delivery signals in report; dedicated practice modes Ph 2 |
+| Communication coaching and practice modes | Tested: 8 practice modes (read-aloud, concise, structured, spontaneous, summarise, project, HR, technical) with deterministic `comm-v1` metrics (length, fillers, sentence length, structure cues, read-aloud match, summary coverage, pace for voice). Grammar, vocabulary and relevance: **not assessed** until an LLM is approved. Pauses: not measured |
 
 ### §10: Learning Hub (Phase 3)
 | Requirement | Status |
@@ -282,8 +323,18 @@ See `docs/SECURITY.md` for the per-control status. Phase 0 baseline: Tested.
 Ownership, auth, uploads, export, deletion, retention and incidents: Not started (Ph 1–5).
 
 ### §17: Admin Console (Phase 4)
-Overview, users, providers, job sources, security, system health, feedback, granular role-based
-access, audit. All Not started.
+| Requirement | Status |
+|---|---|
+| Separate area, server-side permissions, no public admin sign-up | Tested (`#/admin`, not in primary nav; 404 for non-admins, 403 per missing permission; grants via local CLI only) |
+| Least-privilege permissions; reauth for sensitive actions | Tested (10 named permissions; restrict/provider/source changes need recent password) |
+| Users: search, status, history, temporary restriction | Tested (metadata and counts only; restriction revokes sessions; admins/self excluded) |
+| AI providers: status, quota metadata, errors, kill switch | Tested (registry + guard snapshot; runtime kill switch refuses calls, no fallback) |
+| Job sources: permissions, health, pause/disable | Tested (pause/resume needs evidence; disable; approval stays a developer decision). No sources registered yet |
+| Security events | Tested (list, filter) |
+| System health | Tested (DB size, disk, storage, queue, failed jobs; memory/load on Linux only; backups "not configured") |
+| Feedback and issues | Tested (user form in Settings with safe diagnostics; admin status and notes) |
+| Tamper-evident, searchable audit | Tested (hash chain + DB trigger; integrity check in console and CLI) |
+| Usage forecasts, incident timeline, maintenance mode | Not started (Ph 5) |
 
 ### §18: Infrastructure
 | Requirement | Ph | Status |

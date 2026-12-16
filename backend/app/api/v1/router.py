@@ -3,13 +3,17 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.v1 import health
+from app.domains.admin.router import admin_router, feedback_router
 from app.domains.auth.deps import csrf_protect
 from app.domains.auth.router import account_router, auth_router
 from app.domains.career.router import career_router
+from app.domains.coaching.router import coaching_router
 from app.domains.interview.router import interview_router
 from app.domains.learning.router import learning_router
 from app.domains.profile.router import goals_router, profile_router
+from app.domains.progress.router import progress_router
 from app.domains.resume.router import resume_router
+from app.domains.roadmap.router import roadmap_router
 
 # CSRF protection applies to every state-changing /api/v1 request.
 api_router = APIRouter(prefix="/api/v1", dependencies=[Depends(csrf_protect)])
@@ -22,3 +26,8 @@ api_router.include_router(career_router)
 api_router.include_router(resume_router)
 api_router.include_router(interview_router)
 api_router.include_router(learning_router)
+api_router.include_router(coaching_router)
+api_router.include_router(roadmap_router)
+api_router.include_router(progress_router)
+api_router.include_router(feedback_router)
+api_router.include_router(admin_router)

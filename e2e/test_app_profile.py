@@ -91,7 +91,8 @@ def test_manual_onboarding_to_scored_goal(
     # Confirm
     expect(page.get_by_role("heading", name="Confirm your profile")).to_be_visible()
     page.get_by_role("button", name="Confirm profile").click()
-    expect(page.get_by_text("See your fit for Junior Data Analyst")).to_be_visible()
+    # With a confirmed profile and a catalogue role, the next step is planning (roadmap).
+    expect(page.get_by_text("Plan your path to Junior Data Analyst")).to_be_visible()
     expect(page.get_by_role("meter", name="Fit for Junior Data Analyst")).to_be_visible()
 
     # Career: deterministic score with an explanation

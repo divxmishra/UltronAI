@@ -7,7 +7,7 @@ import { api, ApiError } from "../../core/api.js";
 import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
 import { navigate } from "../../core/router.js";
-import { disclosure, emptyState, errorState, fmtDate, load, loading, pageHeader, pill } from "../../core/ui.js";
+import { disclosure, emptyState, errorState, firstUseTip, fmtDate, load, loading, pageHeader, pill } from "../../core/ui.js";
 import { dictation, installLanguage, micCheck, readAloudVoices, recognitionSupport, speak, stopSpeaking } from "./voice.js";
 
 const TYPE_LABEL = { hr: "HR", technical: "Technical", project: "Project", behavioral: "Behavioural", mixed: "Mixed", custom: "Custom topics" };
@@ -159,6 +159,15 @@ function historyList(items) {
 
 function studioBody([o, list, active]) {
   const parts = [];
+  if (!list.length) {
+    parts.push(
+      firstUseTip("interview", "Your first interview", [
+        "Pick a role and type. Answer in text, or by voice on Chrome; the microphone starts only when you press Speak.",
+        "Strict mode gives no hints. Pause any time: the clock stops and your answer is saved.",
+        "The report shows what we checked and what we couldn't. Skipped questions aren't counted as wrong.",
+      ]),
+    );
+  }
   const a = active.session;
   if (a) {
     parts.push(
@@ -181,6 +190,15 @@ function studioBody([o, list, active]) {
     ),
   );
   parts.push(h("section", { class: "panel", "aria-labelledby": "iv-new" }, h("h2", { id: "iv-new" }, "New interview"), setupForm(o)));
+  parts.push(
+    h(
+      "section",
+      { class: "panel", "aria-labelledby": "iv-practice" },
+      h("h2", { id: "iv-practice" }, "Speaking practice"),
+      h("p", { class: "panel__meta" }, "Short exercises outside an interview: read aloud, concise and structured answers, summaries, project and technical explanations."),
+      h("a", { class: "btn btn--secondary btn--sm", href: "#/interview/practice" }, "Open speaking practice"),
+    ),
+  );
   parts.push(h("section", { class: "panel", "aria-labelledby": "iv-hist" }, h("h2", { id: "iv-hist" }, "History"), historyList(list)));
   return h("div", { class: "stack" }, parts);
 }

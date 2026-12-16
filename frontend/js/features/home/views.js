@@ -5,7 +5,7 @@ import { h, icon } from "../../core/dom.js";
 import { currentUser } from "../../core/session.js";
 import { emptyState, load, pageHeader, scoreMeter } from "../../core/ui.js";
 
-function nextAction(p, ov) {
+function nextAction(p, ov, pg) {
   const total = Object.values(p.counts).reduce((a, b) => a + b, 0);
   if (!p.confirmed_at && total === 0) {
     return { title: "Build your profile", body: "Add your education, skills and target role. Everything else builds on it.", href: "#/onboarding", cta: "Start" };
@@ -18,6 +18,20 @@ function nextAction(p, ov) {
   }
   if (!p.confirmed_at) {
     return { title: "Confirm your profile", body: "Check your details and confirm them.", href: "#/onboarding?step=review", cta: "Review" };
+  }
+  // Pending approvals come before anything new (CLAUDE.md §5 returning users).
+  const waiting = pg?.roadmaps.find((r) => r.roadmap && (r.roadmap.pending_proposal || r.roadmap.update_available));
+  if (waiting) {
+    return {
+      title: waiting.roadmap.pending_proposal ? `Review the roadmap for ${waiting.goal.target_role}` : `Your roadmap for ${waiting.goal.target_role} can be updated`,
+      body: "Nothing changes until you accept it.",
+      href: `#/career/roadmap?goal=${waiting.goal.id}`,
+      cta: "Review",
+    };
+  }
+  const noPlan = pg?.roadmaps.find((r) => r.goal.is_primary && !r.roadmap && r.goal.has_catalogue_role);
+  if (noPlan) {
+    return { title: `Plan your path to ${noPlan.goal.target_role}`, body: "Get tasks for your skill gaps, scheduled around your time.", href: `#/career/roadmap?goal=${noPlan.goal.id}`, cta: "Create a roadmap" };
   }
   const primary = ov?.goals.find((g) => g.is_primary);
   return {
@@ -43,8 +57,15 @@ function interviewCard(list) {
   return emptyState({ iconName: "mic", title: "Interview practice", body: "No interviews yet.", action: h("a", { href: "#/interview" }, "Practise an interview") });
 }
 
-function dashboardBody([p, ov, iv], first, welcome) {
-  const next = nextAction(p, ov);
+function learningCard(pg) {
+  if (!pg) return emptyState({ iconName: "book", title: "Learning", body: "Couldn't load your learning activity right now." });
+  const l = pg.learning;
+  if (!l.documents_ready) return emptyState({ iconName: "book", title: "Learning", body: "No documents ready yet.", action: h("a", { href: "#/learning" }, "Add a document") });
+  return emptyState({ iconName: "book", title: "Learning", body: `${l.documents_ready} document${l.documents_ready === 1 ? "" : "s"} ready · ${l.searches_last_30_days} search${l.searches_last_30_days === 1 ? "" : "es"} in 30 days.`, action: h("a", { href: "#/learning" }, "Open Learning Hub") });
+}
+
+function dashboardBody([p, ov, iv, pg], first, welcome) {
+  const next = nextAction(p, ov, pg);
   const primary = ov?.goals.find((g) => g.is_primary);
   return h(
     "div",
@@ -72,7 +93,7 @@ function dashboardBody([p, ov, iv], first, welcome) {
           )
         : emptyState({ iconName: "target", title: "Career fit", body: !primary ? "Appears once you add a target role." : primary.insufficient_evidence ? "Add skills or experience to see your fit." : "Your primary role isn't in our catalogue yet." }),
       interviewCard(iv),
-      emptyState({ iconName: "book", title: "Learning", body: "No documents yet." }),
+      learningCard(pg),
     ),
   );
 }
@@ -82,7 +103,7 @@ export function dashboardView({ path }) {
   const first = (user.display_name || "").split(" ")[0];
   const welcome = path === "/welcome";
   const slot = h("div");
-  load(slot, () => Promise.all([api.get("/profile"), api.get("/career/overview").catch(() => null), api.get("/interviews").catch(() => null)]), (d) => dashboardBody(d, first, welcome));
+  load(slot, () => Promise.all([api.get("/profile"), api.get("/career/overview").catch(() => null), api.get("/interviews").catch(() => null), api.get("/progress").catch(() => null)]), (d) => dashboardBody(d, first, welcome));
   return h(
     "div",
     { class: "page" },
@@ -92,43 +113,4 @@ export function dashboardView({ path }) {
     ),
     slot,
   );
-}
-
-const SECTIONS = {
-  career: {
-    title: "Career Intelligence",
-    sub: "Role fit, eligibility and skill gaps for the Indian job market.",
-    iconName: "target",
-    body: "Set up your profile first. Matches only use sources we're permitted to access.",
-  },
-  interview: {
-    title: "Interview Studio",
-    sub: "HR, technical, project and behavioural practice in text or voice.",
-    iconName: "mic",
-    body: "Practise in text now. Voice follows after.",
-  },
-  learning: {
-    title: "Learning Hub",
-    sub: "Answers and quizzes grounded only in documents you choose.",
-    iconName: "book",
-    body: "Document upload and grounded answers are planned for a later build.",
-  },
-  progress: {
-    title: "Progress",
-    sub: "Roadmap, practice history and confirmed skills.",
-    iconName: "chart",
-    body: "Your progress appears here once you start practising.",
-  },
-};
-
-export function sectionView(id) {
-  return () => {
-    const s = SECTIONS[id];
-    return h(
-      "div",
-      { class: "page" },
-      pageHeader(s.title, s.sub),
-      emptyState({ iconName: s.iconName, title: "Not available yet", body: s.body, action: h("span", { class: "pill" }, "In development") }),
-    );
-  };
 }
