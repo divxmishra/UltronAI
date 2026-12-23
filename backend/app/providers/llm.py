@@ -36,7 +36,10 @@ from app.providers.registry import (
 )
 
 TIMEOUT_SECONDS = 30
-MAX_OUTPUT_TOKENS = 1500
+MAX_OUTPUT_TOKENS = 2000
+# Groq sits behind a firewall that rejects the default Python user agent (error 1010).
+# A generic product name only; no personal or account details.
+USER_AGENT = "ultron-ai/1.0"
 
 
 class Transport(Protocol):
@@ -52,6 +55,9 @@ def groq_transport(*, system: str, user: str, model: str, settings: Settings) ->
             "temperature": 0.2,
             "max_tokens": MAX_OUTPUT_TOKENS,
             "response_format": {"type": "json_object"},
+            # gpt-oss models reason before answering; keep that short so the answer fits
+            # inside the token budget and the free per-minute token limit.
+            "reasoning_effort": "low",
         }
     ).encode()
     req = urllib.request.Request(
@@ -61,6 +67,7 @@ def groq_transport(*, system: str, user: str, model: str, settings: Settings) ->
         headers={
             "Authorization": f"Bearer {settings.groq_api_key.get_secret_value()}",
             "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
         },
     )
     try:
@@ -81,7 +88,7 @@ def groq_transport(*, system: str, user: str, model: str, settings: Settings) ->
 
 # Provider id → (transport, default model). Only providers listed here can ever be called.
 TRANSPORTS: dict[str, tuple[Transport, str]] = {
-    "groq": (groq_transport, "llama-3.3-70b-versatile"),
+    "groq": (groq_transport, "openai/gpt-oss-120b"),
 }
 
 

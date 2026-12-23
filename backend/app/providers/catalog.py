@@ -1,8 +1,8 @@
 """Provider catalogue — the reviewed state of every external integration.
 
 Changing a status to APPROVED requires a dated decision record in docs/decisions/ and the
-developer's approval. Nothing here is APPROVED yet (Phase 0): research is recorded, but
-account-level limits and Hindi/English/Hinglish benchmarks are still outstanding.
+developer's approval. GroqCloud is approved for text (LLM) only (decision 0016); every other
+external provider is still a candidate, rejected or unverified.
 """
 
 from __future__ import annotations
@@ -57,29 +57,25 @@ CATALOG: tuple[ProviderEntry, ...] = (
     ProviderEntry(
         id="groq",
         name="GroqCloud",
-        capabilities=frozenset({Capability.LLM, Capability.STT}),
-        status=Status.CANDIDATE,
+        # LLM only. Whisper (speech to text) would send users' audio and needs its own
+        # privacy decision and developer approval; until then it is not listed here.
+        capabilities=frozenset({Capability.LLM}),
+        status=Status.APPROVED,
         cost=Cost.FREE,
         privacy=PrivacyReview(
             trains_on_inputs=False,
-            default_retention="none by default; up to 30 days only for abuse/reliability "
-            "investigation; Zero Data Retention available",
-            processing_region="United States (GCP)",
-            passed=False,  # pending: ZDR enabled on account, cross-border disclosure text
+            default_retention="none: organisation-wide Zero Data Retention is enabled "
+            "(inputs and outputs not logged; checked on the account 2026-12-23)",
+            processing_region="United States (disclosed to users before use)",
+            passed=True,
         ),
-        decision_record=_RESEARCH,
-        evidence_date=_RESEARCHED_ON,
+        decision_record="docs/decisions/0016-groq-llm-approval.md",
+        evidence_date=date(2026, 12, 23),
         credential_setting="groq_api_key",
-        models=(
-            "llama-3.3-70b-versatile",
-            "llama-3.1-8b-instant",
-            "openai/gpt-oss-120b",
-            "openai/gpt-oss-20b",
-            "whisper-large-v3",
-            "whisper-large-v3-turbo",
-        ),
-        notes="Free-plan limits are per organisation and must be read from the account's "
-        "Limits page. Preview models are excluded (no DPA, may be discontinued).",
+        models=("openai/gpt-oss-120b",),
+        notes="Approved by the developer on 2026-12-23 for text features (Learning Hub "
+        "summaries and quizzes). Free plan: 10 requests/min, 100 requests/day, 8K tokens/min, "
+        "200K tokens/day for the whole account. Enforced below those limits by the guard.",
     ),
     ProviderEntry(
         id="local-multilingual-e5-small",

@@ -66,7 +66,15 @@ We do not claim complete erasure while a retained backup may still hold a copy.
 - Only providers whose terms forbid training on our inputs can pass the registry gate.
   `trains_on_inputs` must be `False`, not unknown.
 - Before data leaves for a provider, the user sees which provider and where processing happens.
-  Groq processes in the US, which needs a cross-border disclosure.
+- **GroqCloud (approved 2026-12-23, decision 0016), text only.**
+  - What is sent: only passages from the documents the user selects, when they ask for a
+    summary or quiz. Passages flagged as instruction-like are never sent.
+  - What is not sent: profile, resume, interviews, audio, email or account identifiers.
+  - Where: United States. The Learning Hub shows this disclosure next to the button,
+    before anything is sent.
+  - Retention: organisation-wide Zero Data Retention is on (inputs and outputs are not logged).
+  - Recorded locally: one usage row per call (feature, outcome, latency). No content.
+  - Still open: legal review of the India → US transfer, part of the release gate.
 - No real user data is used for provider evaluation. Benchmarks use non-sensitive fixtures.
 
 ## Browser storage

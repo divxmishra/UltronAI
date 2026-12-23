@@ -17,6 +17,7 @@ Grounding rules:
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any, Literal
 
@@ -36,8 +37,9 @@ from app.providers import llm
 from app.providers.registry import ProviderRegistry, ProviderUnavailableError, default_registry
 
 MAX_SELECTED = 10
-CONTEXT_CHUNKS = 14
-CONTEXT_CHARS = 14_000
+# Sized for Groq's free 8K tokens/minute: Hindi text uses more tokens per character.
+CONTEXT_CHUNKS = 8
+CONTEXT_CHARS = 6_000
 MAX_QUIZZES = 100
 WEAK_MIN_ANSWERED = 2
 WEAK_BELOW = 0.6
@@ -85,8 +87,22 @@ class _QuizOut(BaseModel):
 
 
 def ai_status(registry: ProviderRegistry | None = None) -> dict[str, Any]:
-    pid = llm.available(registry or default_registry())
-    return {"available": pid is not None, "note": None if pid else UNAVAILABLE}
+    reg = registry or default_registry()
+    pid = llm.available(reg)
+    entry = reg.get(pid) if pid else None
+    if entry is None:
+        return {"available": False, "note": UNAVAILABLE, "disclosure": None}
+    return {
+        "available": True,
+        "note": None,
+        # Shown before anything is sent (CLAUDE.md §16): who receives what, and where.
+        "disclosure": (
+            f"Uses {entry.name} ({entry.privacy.processing_region.split(' (')[0]}). Only "
+            "passages from the documents you choose are sent, to write the summary or quiz. "
+            f"Stored by the provider: {entry.privacy.default_retention.split(':')[0]}. "
+            "Nothing else from your account is sent."
+        ),
+    }
 
 
 def _require_ai(registry: ProviderRegistry | None) -> None:
@@ -187,6 +203,24 @@ def _cite(label: str, ctx: dict[str, tuple[DocumentChunk, LearningDocument]]) ->
     }
 
 
+# Split on spaces and punctuation only: Python's \w drops Devanagari vowel signs, which would
+# break Hindi words into fragments that match anywhere.
+_SPLIT = re.compile(r"[\s.,;:!?।|()\[\]{}\"'/\\\-" "\u201c\u201d\u2018\u2019" "]+")
+QUIZ_ANSWER_SUPPORT = 0.6
+TRUE_FALSE_SUPPORT = 0.5
+SUMMARY_SUPPORT = 0.5
+
+
+def support(claim: str, passages: list[str], min_len: int = 2) -> float:
+    """Share of the claim's words that appear in the passages. A cheap, deterministic check
+    that an answer is actually stated in its source, not taken from general knowledge."""
+    words = [w for w in _SPLIT.split(claim.casefold()) if len(w) >= min_len]
+    if not words:
+        return 0.0
+    hay = " ".join(p.casefold() for p in passages)
+    return sum(1 for w in words if w in hay) / len(words)
+
+
 def _topic(c: DocumentChunk, d: LearningDocument) -> str:
     return (f"{d.title} · {c.section}" if c.section else d.title)[:120]
 
@@ -231,6 +265,8 @@ def summarize(
         labels = [s for s in dict.fromkeys(p.sources) if s in ctx]
         if not labels or len(labels) != len(set(p.sources)):
             continue  # uncited, or cites a passage it wasn't given
+        if support(p.text, [ctx[s][0].text for s in labels], 3) < SUMMARY_SUPPORT:
+            continue  # mostly words that aren't in the cited passages
         points.append({"text": p.text.strip(), "citations": [_cite(s, ctx) for s in labels]})
     return {
         "document_ids": [str(d.id) for d in docs],
@@ -307,6 +343,13 @@ def create_quiz(
             or (question_type == "true_false" and [o.lower() for o in opts] != ["true", "false"])
         ):
             continue
+        cited = [ctx[q.source][0].text]
+        if question_type == "true_false":
+            grounded = support(q.question, cited) >= TRUE_FALSE_SUPPORT
+        else:
+            grounded = support(opts[q.answer], cited) >= QUIZ_ANSWER_SUPPORT
+        if not grounded:
+            continue  # the answer isn't stated in the passage it cites
         seen.add(key)
         c, d = ctx[q.source]
         questions.append(

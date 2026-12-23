@@ -180,7 +180,8 @@ def test_groq_transport_maps_errors_and_reads_content(
     assert "echo" not in str(exc.value) and "test-key" not in str(exc.value)
 
 
-def test_real_catalogue_has_no_usable_llm() -> None:
+def test_real_catalogue_has_no_usable_llm_without_a_key() -> None:
+    # Groq is approved, but tests never have its key (conftest blanks it).
     assert llm.available() is None
 
 
@@ -217,7 +218,9 @@ def test_summary_keeps_only_cited_points(
             {"text": "Made-up citation.", "sources": ["S42"]},
         ]
     }
-    assert client.get(f"{API}/learning/ai").json()["available"] is True
+    ai = client.get(f"{API}/learning/ai").json()
+    assert ai["available"] is True
+    assert "Test LLM" in ai["disclosure"] and "Only passages" in ai["disclosure"]
     r = _req(client, t, "POST", "/learning/summaries", {"document_ids": [d["id"]]})
     assert r.status_code == 200, r.text
     body = r.json()
@@ -404,3 +407,61 @@ def test_invalid_model_output_is_bounded_then_unavailable(
     r = _req(client, t, "POST", "/learning/quizzes", {"document_ids": [d["id"]]})
     assert r.status_code == 503
     assert len(fake.calls) == guard.MAX_ATTEMPTS  # bounded retries, no infinite loop
+
+
+def test_support_check_handles_hindi_and_english() -> None:
+    hi = (
+        "प्रकाश संश्लेषण हरितलवक में होता है। पौधे कार्बन डाइऑक्साइड और पानी को ग्लूकोज़ में "
+        "बदलते हैं, और ऑक्सीजन बाहर निकलती है।"
+    )
+    assert study.support("ऑक्सीजन", [hi]) == 1.0
+    assert study.support("हरितलवक में", [hi]) == 1.0
+    # "In the leaves" is true in general but isn't in the passage.
+    assert study.support("पत्तियों में", [hi]) < study.QUIZ_ANSWER_SUPPORT
+    assert study.support("An IP address", [NETWORK]) == 1.0
+    assert study.support("The nucleus", [NETWORK]) < study.QUIZ_ANSWER_SUPPORT
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("clean_db")
+def test_answers_from_general_knowledge_are_dropped(
+    client: TestClient, outbox: Outbox, settings: Settings, fake: FakeLLM
+) -> None:
+    t = register_and_verify(client, outbox, "st9@example.com")
+    d = _ready(client, t, PHOTO.encode(), "bio.txt")
+    fake.reply = lambda system, user: {
+        "questions": [
+            # True in general, but the passage never mentions leaves.
+            {
+                "question": "Which part of a plant does photosynthesis mostly happen in?",
+                "options": ["The leaves", "The roots", "The stem", "The flowers"],
+                "answer": 0,
+                "source": labels(user)[0],
+            },
+            {
+                "question": "What gas is released?",
+                "options": ["Oxygen", "Nitrogen", "Helium", "Argon"],
+                "answer": 0,
+                "source": labels(user)[0],
+            },
+        ]
+    }
+    quiz = _req(client, t, "POST", "/learning/quizzes", {"document_ids": [d["id"]]}).json()
+    assert [q["question"] for q in quiz["questions"]] == ["What gas is released?"]
+
+    fake.reply = lambda system, user: {
+        "points": [
+            {
+                "text": "Plants were first studied in ancient Greece by Aristotle.",
+                "sources": [labels(user)[0]],
+            },
+            {
+                "text": "Chlorophyll captures light energy in the chloroplast.",
+                "sources": [labels(user)[0]],
+            },
+        ]
+    }
+    body = _req(client, t, "POST", "/learning/summaries", {"document_ids": [d["id"]]}).json()
+    assert [p["text"] for p in body["points"]] == [
+        "Chlorophyll captures light energy in the chloroplast."
+    ]

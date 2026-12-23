@@ -17,6 +17,22 @@ from app.providers.email_smtp import OutgoingEmail
 TEST_DB_NAME = "ultron_test"
 _DB_READY = False
 
+# Tests never use a real AI key, even when the developer's .env has one. Environment
+# variables take precedence over .env in pydantic-settings.
+os.environ["ULTRON_GROQ_API_KEY"] = ""
+get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_provider_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail loudly if any test tries to reach a real AI provider over the network."""
+    from app.providers import llm
+
+    def blocked(*args: object, **kwargs: object) -> None:
+        raise AssertionError("tests must not call a real provider; mock the transport")
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", blocked)
+
 
 def pytest_configure(config: pytest.Config) -> None:
     """Point the whole test run at a dedicated, freshly migrated database."""

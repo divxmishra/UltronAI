@@ -316,6 +316,21 @@ Manual checks still needed: install on Android and Windows, the update prompt af
 
 Not live: summaries and quizzes stay "Not available yet" until an LLM provider is approved with the developer. Container files have not been built or run.
 
+### Groq approval (2026-12-23)
+
+**Scope:** The developer enabled Zero Data Retention, shared the free-plan limits and approved Groq. Changes:
+- Catalogue: `groq` approved for LLM only; Whisper is not approved.
+- Model: `openai/gpt-oss-120b` with `reasoning_effort: low`, and a generic user agent (Groq's firewall blocks the Python default).
+- Guard quotas under the free limits. Learning Hub context cut to 6,000 characters.
+- Disclosure shown before use.
+- Deterministic answer-support check, added because the Hindi benchmark gave an answer from general knowledge.
+- Tests never use the real key (conftest blanks it and blocks network calls); e2e passes a blank key too.
+
+| Check | Result |
+|---|---|
+| Benchmark, 8 real calls (non-sensitive text) | See decision 0016: valid JSON in all three languages, 0.8–1.6 s; injection not obeyed; one ungrounded Hindi answer, now dropped by the support check |
+| Test results | See the latest slice log entry |
+
 ---
 
 ### §9: Interview Studio (text: Phase 1; voice: Phase 2)
@@ -340,7 +355,7 @@ Not live: summaries and quizzes stay "Not available yet" until an LLM provider i
 | Secure upload and ingestion pipeline with visible status | Tested (signature/structure checks reused from resumes; queued → indexing → ready/failed, retry) |
 | Selected-document-only answers, clickable citations, abstention, conflicts | Tested in **passage mode**: cited source passages from selected documents only, open-in-context citations, abstention. Conflicts: passages from different documents are shown side by side with a note; automatic disagreement detection needs an LLM |
 | Retrieval | Postgres full-text (`tsvector`, GIN). Vector retrieval (pgvector) waits for an approved embedding provider or local model (decision 0010) |
-| Summaries, quizzes, history, weak topics | Search history: tested. Summaries, quizzes (count, difficulty, multiple-choice/true-false), quiz history and weak topics: **built, not live**. Tested with a fake approved provider (citation validation, flagged passages withheld from the model, hidden answers, deterministic scoring, isolation, deletion with the source document, bounded retries). Live use waits for an approved LLM; the UI shows "Not available yet" |
+| Summaries, quizzes, history, weak topics | Search history: tested. Summaries, quizzes (count, difficulty, multiple-choice/true-false), quiz history and weak topics: **built, not live**. Tested with a fake approved provider (citation validation, flagged passages withheld from the model, hidden answers, deterministic scoring, isolation, deletion with the source document, bounded retries). **Live since 2026-12-23** with GroqCloud (decision 0016): provider disclosure before use, and each quiz answer or summary point must be stated in the passage it cites. Without a key it shows "Not available yet" |
 | Prompt-injection defences; per-user isolation | Tested (instruction-like passages flagged and shown as plain content; no tools exist; owner filter on every query) |
 | Full deletion propagation | Tested (file, chunks and their index entries, history references) |
 
@@ -351,7 +366,7 @@ Not live: summaries and quizzes stay "Not available yet" until an LLM provider i
 | Durable checkpoints with ownership, minimised content | 1 | Not started |
 | Central quota controller, circuit breakers, bounded retries | 1 | Tested (guard; no AI provider approved yet, so nothing is called) |
 | Observability (run ID, latency, provider, error category; redacted) | 1 | Partial: provider calls record provider, feature, outcome, error category, latency (no content). Graph run IDs come with the first graph |
-| LLM adapter (`app/providers/llm.py`): JSON-only output validated by Pydantic, no tools, every call through the guard; Groq transport (stdlib HTTP, no new dependency) | 3 | Built, not live: Groq is still a *candidate* (privacy review and account limits pending), so nothing is called. Tested with mocked HTTP and a fake approved provider |
+| LLM adapter (`app/providers/llm.py`): JSON-only output validated by Pydantic, no tools, every call through the guard; Groq transport (stdlib HTTP, generic user agent) | 3 | **Live** for Learning Hub only: Groq approved for LLM 2026-12-23 (decision 0016), `openai/gpt-oss-120b`, quotas 9/min, 90/day, 25/user/day. Benchmarked on non-sensitive EN/HI/Hinglish text. Tests never call the real API (blank key and a network block in conftest) |
 | Optional BYOK, encrypted at rest | 5 | Not started |
 | Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Tested |
 

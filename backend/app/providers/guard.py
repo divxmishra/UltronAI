@@ -54,9 +54,16 @@ class Quota:
     per_user: bool = False
 
 
-# Conservative defaults. A provider's real free-tier numbers are added here only after they
-# are read from the account (CLAUDE.md §25); until then nothing is approved anyway.
-DEFAULT_QUOTAS: dict[str, tuple[Quota, ...]] = {}
+# Kept just under each provider's real free-tier numbers, read from the account (CLAUDE.md
+# §25), so we stop before the provider starts refusing. Windows are rolling.
+DEFAULT_QUOTAS: dict[str, tuple[Quota, ...]] = {
+    # Groq free plan, read 2026-12-23: 10 requests/min and 100 requests/day per account.
+    "groq": (
+        Quota(window_seconds=60, max_calls=9),
+        Quota(window_seconds=86_400, max_calls=90),
+        Quota(window_seconds=86_400, max_calls=25, per_user=True),  # one user can't use it all
+    ),
+}
 USER_FAIR_USE = Quota(window_seconds=3600, max_calls=120, per_user=True)
 
 

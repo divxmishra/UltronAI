@@ -272,7 +272,13 @@ export function studyPanel(viewer) {
     } else if (!state.docs.length) {
       body.replaceChildren(h("p", { class: "panel__meta" }, "Upload a document first. Summaries and quizzes use the documents you select."), historySlot);
     } else {
-      body.replaceChildren(h("p", { class: "panel__meta" }, "Written by AI only from passages in the documents you select. Each point and question links to its source."), form, out, historySlot);
+      body.replaceChildren(
+        h("p", { class: "panel__meta" }, "Written by AI only from passages in the documents you select. Each point and question links to its source."),
+        h("p", { class: "notice" }, pill("AI provider"), " ", ai.disclosure),
+        form,
+        out,
+        historySlot,
+      );
     }
   }
 

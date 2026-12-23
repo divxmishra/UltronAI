@@ -86,13 +86,21 @@ def test_wrong_capability_rejected() -> None:
         _registry(_entry()).require_usable("p1", Capability.TTS)
 
 
-def test_no_external_provider_is_approved_yet() -> None:
-    # Only local tools are approved until external research completes (docs/decisions/0005,
-    # 0007, 0011): development-only tools, or engines that run on the user's own device and
-    # send nothing anywhere. Update this test when an approval decision is recorded.
-    approved = [e for e in CATALOG if e.status is Status.APPROVED]
-    assert all(e.runs_locally and (not e.production_allowed or e.runs_in_browser) for e in approved)
-    assert {e.id for e in approved} == {"smtp-local-capture", "browser-on-device-speech"}
+def test_only_recorded_approvals_exist() -> None:
+    # Local tools (dev-only, or on the user's own device) plus GroqCloud for text only, which
+    # the developer approved on 2026-12-23 (decision 0016). Any other approval must come with
+    # its own decision record and an update here.
+    approved = {e.id: e for e in CATALOG if e.status is Status.APPROVED}
+    assert set(approved) == {"smtp-local-capture", "browser-on-device-speech", "groq"}
+    for e in approved.values():
+        if e.id != "groq":
+            assert e.runs_locally and (not e.production_allowed or e.runs_in_browser)
+    groq = approved["groq"]
+    assert groq.capabilities == frozenset({Capability.LLM})  # no audio (Whisper) approval
+    assert groq.cost is Cost.FREE
+    assert groq.privacy.passed and groq.privacy.trains_on_inputs is False
+    assert groq.decision_record == "docs/decisions/0016-groq-llm-approval.md"
+    assert groq.credential_setting == "groq_api_key"
 
 
 def test_catalog_entries_reference_decision_records() -> None:
