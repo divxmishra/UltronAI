@@ -3,6 +3,7 @@
 // textContent (see dom.js).
 import { h, icon } from "./dom.js";
 import { api, ApiError } from "./api.js";
+import { currentUser } from "./session.js";
 
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
@@ -290,7 +291,41 @@ export async function withReauth(fn, alert, note) {
   }
 }
 
+/** Where "Confirm with Google" sends a Google-only account; it comes back to this page. */
+export function googleReauthUrl() {
+  const path = (location.hash.replace(/^#/, "").split("?")[0] || "/settings").slice(0, 80);
+  return `/api/v1/auth/google/start?mode=reauth&next=${encodeURIComponent(path)}`;
+}
+
+function askGoogle(note) {
+  return new Promise((resolve) => {
+    const dlg = h(
+      "dialog",
+      { class: "dialog", "aria-labelledby": "reauth-g-h" },
+      h(
+        "div",
+        { class: "stack" },
+        h("h2", { id: "reauth-g-h" }, "Confirm it's you"),
+        h("p", { class: "panel__meta" }, note.replace(/password check/i, "check"), " You sign in with Google, so confirm with Google. You'll come back here; then try again."),
+        h(
+          "div",
+          { class: "fact-form__actions" },
+          h("a", { class: "btn btn--primary btn--sm", href: googleReauthUrl() }, "Confirm with Google"),
+          h("button", { type: "button", class: "btn btn--secondary btn--sm", onclick: () => dlg.close() }, "Cancel"),
+        ),
+      ),
+    );
+    dlg.addEventListener("close", () => {
+      dlg.remove();
+      resolve(false);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
 export function askPassword(note = "Please confirm your password to continue.") {
+  if (currentUser()?.has_password === false) return askGoogle(note);
   return new Promise((resolve) => {
     const input = h("input", { id: "reauth-pw", class: "input", type: "password", autocomplete: "current-password", required: true });
     const err = h("p", { class: "field__error", id: "reauth-pw-err", "aria-live": "polite" });

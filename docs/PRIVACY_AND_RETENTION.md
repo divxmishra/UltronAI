@@ -75,6 +75,10 @@ We do not claim complete erasure while a retained backup may still hold a copy.
   - Retention: organisation-wide Zero Data Retention is on (inputs and outputs are not logged).
   - Recorded locally: one usage row per call (feature, outcome, latency). No content.
   - Still open: legal review of the India → US transfer, part of the release gate.
+- **Google sign-in (decision 0017).** Only when the user chooses it. We ask Google for
+  `openid email profile` and keep the Google account id, the email and the display name.
+  Nothing from ULTRON is sent to Google beyond the sign-in request. Google's own privacy
+  terms apply on Google's pages.
 - No real user data is used for provider evaluation. Benchmarks use non-sensitive fixtures.
 
 ## Browser storage

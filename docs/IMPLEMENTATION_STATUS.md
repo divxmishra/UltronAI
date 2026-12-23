@@ -177,7 +177,7 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Requirement | Status |
 |---|---|
 | Email/password with argon2id, verification, reset tokens, anti-enumeration | Tested (API 26 tests; UI e2e: signup→verify, reset, existing-email) |
-| Google sign-in (developer must create an OAuth client) | Blocked: endpoint returns 503 until an OAuth client exists |
+| Google sign-in | Tested with a mocked Google (17 backend tests, e2e for the hidden button and error messages). OAuth client created by the developer 2026-12-24 (decision 0017). **Manual check with a real Google account pending** |
 | Server-side sessions, HttpOnly/Secure/SameSite, CSRF, revocation, device list | Tested (API + UI e2e for settings and devices) |
 | Rate limiting, reauthentication for sensitive actions, no public admin signup | Tested (API); there is no admin signup route |
 | Email delivery: local capture, idempotent, bounded retries (decision 0007) | Tested; production provider not selected |

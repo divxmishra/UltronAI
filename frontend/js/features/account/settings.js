@@ -63,6 +63,12 @@ function themePanel() {
 }
 
 function passwordPanel() {
+  if (currentUser()?.has_password === false) {
+    return panel(
+      "Password",
+      h("p", { class: "panel__meta" }, "You sign in with Google, so you don't have a password here. To add one, use “Forgot password?” on the login page with your email."),
+    );
+  }
   const fields = {
     current_password: passwordField({
       name: "current_password",
@@ -230,11 +236,19 @@ function feedbackPanel() {
   return panel("Send feedback", form);
 }
 
-export function settingsView() {
+function reauthNotice(query) {
+  const r = query?.get("reauth");
+  if (r === "google") return h("p", { class: "notice", role: "status" }, "Confirmed with Google. You can continue now (for the next few minutes).");
+  if (r === "failed") return h("p", { class: "notice notice--error", role: "alert" }, "Google confirmation didn't work. Use the Google account you signed up with.");
+  return null;
+}
+
+export function settingsView({ query } = {}) {
   return h(
     "div",
     { class: "page page--narrow" },
     h("header", { class: "page-head" }, h("h1", {}, "Settings")),
+    reauthNotice(query),
     profilePanel(),
     themePanel(),
     passwordPanel(),

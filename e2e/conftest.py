@@ -97,6 +97,8 @@ def base_url() -> Iterator[str]:
         "ULTRON_ENVIRONMENT": "test",
         "ULTRON_LOG_LEVEL": "WARNING",
         "ULTRON_GROQ_API_KEY": "",  # e2e never calls a real AI provider
+        "ULTRON_GOOGLE_CLIENT_ID": "",  # nor real Google sign-in
+        "ULTRON_GOOGLE_CLIENT_SECRET": "",
         "ULTRON_DATABASE_URL": _E2E["url"],
         "ULTRON_PUBLIC_BASE_URL": f"http://127.0.0.1:{port}",
         "ULTRON_RATE_LIMIT_SCALE": "50",  # many sign-ups from 127.0.0.1 in one run

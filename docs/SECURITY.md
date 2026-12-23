@@ -37,10 +37,12 @@ test. Everything else is a plan.
 | Session ownership: you can only list or revoke your own | `auth/router.py` | `test_sessions_list_and_cross_user_revocation_blocked` |
 | Temporary account restriction blocks existing and new sessions | `auth/deps.py` | `test_restricted_account_cannot_sign_in` |
 | Security events with anonymised metadata (no raw IPs, emails or secrets) | `auth/service.py` | `test_no_secrets_stored_in_plaintext` |
+| Google sign-in: PKCE S256, state and nonce in a signed 10-minute HttpOnly cookie, ID token claims validated (issuer, audience, expiry, nonce, verified email), open redirects blocked | `auth/google.py`, `auth/router.py` | `test_google_auth.py` |
+| Unverified account with the same email secured before linking (password and sessions removed) | `auth/service.py` `google_sign_in` | `test_unverified_squatter_account_is_secured` |
+| Google-only accounts confirm sensitive actions with the linked Google account | `auth/service.py` `google_reauthenticate` | `test_google_reauth_unlocks_account_deletion` |
 
 ## Planned (by phase)
 - **Phase 1 (remaining):**
-  - Google sign-in once an OAuth client exists.
   - Ownership checks on every new object type, with cross-user regression tests.
   - Upload signature validation and size limits.
   - Trusted-proxy client IP once a reverse proxy exists.

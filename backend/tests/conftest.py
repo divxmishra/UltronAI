@@ -20,6 +20,8 @@ _DB_READY = False
 # Tests never use a real AI key, even when the developer's .env has one. Environment
 # variables take precedence over .env in pydantic-settings.
 os.environ["ULTRON_GROQ_API_KEY"] = ""
+os.environ["ULTRON_GOOGLE_CLIENT_ID"] = ""
+os.environ["ULTRON_GOOGLE_CLIENT_SECRET"] = ""
 get_settings.cache_clear()
 
 
@@ -31,7 +33,7 @@ def _no_real_provider_calls(monkeypatch: pytest.MonkeyPatch) -> None:
     def blocked(*args: object, **kwargs: object) -> None:
         raise AssertionError("tests must not call a real provider; mock the transport")
 
-    monkeypatch.setattr(llm.urllib.request, "urlopen", blocked)
+    monkeypatch.setattr(llm.urllib.request, "urlopen", blocked)  # also covers Google sign-in
 
 
 def pytest_configure(config: pytest.Config) -> None:

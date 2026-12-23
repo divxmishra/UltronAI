@@ -136,7 +136,7 @@ def require_recent_reauth(
     settings: Annotated[Settings, Depends(app_settings)],
 ) -> AuthContext:
     if not service.has_recent_reauth(settings, ctx.session):
-        raise AppError(403, "reauth_required", "Please confirm your password to continue.")
+        raise AppError(403, "reauth_required", "Please confirm it's you to continue.")
     return ctx
 
 

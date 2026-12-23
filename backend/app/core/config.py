@@ -100,6 +100,10 @@ class Settings(BaseSettings):
     # Provider controls (see app.providers.registry).
     provider_kill_switch: Annotated[list[str], NoDecode] = Field(default_factory=list)
     groq_api_key: SecretStr = SecretStr("")
+    # Google sign-in (OAuth client created by the developer; decision 0017). Both empty means
+    # the Google button is hidden.
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
 
     @property
     def cookie_secure(self) -> bool:

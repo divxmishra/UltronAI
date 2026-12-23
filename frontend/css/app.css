@@ -1766,3 +1766,26 @@ select.input {
   padding: var(--sp-3);
   border-left: 3px solid var(--c-border, currentColor);
 }
+
+/* ---------- Google sign-in ---------- */
+.auth-card__alt {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.auth-card__alt:empty {
+  display: none;
+}
+
+.auth-card__or {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.notice--error {
+  border-style: solid;
+  border-color: var(--c-danger);
+  color: var(--c-text);
+}

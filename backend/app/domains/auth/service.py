@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.domains.auth import rate_limit as rl
 from app.domains.auth.models import (
+    AuthIdentity,
     OneTimeToken,
     SecurityEvent,
     TokenPurpose,
@@ -536,3 +537,92 @@ def account_deleted_email(db: Session, settings: Settings, user: User) -> Pendin
     )
     db.commit()
     return pending
+
+
+# --- Google sign-in (decision 0017) ---------------------------------------------------------
+
+GOOGLE = "google"
+
+
+def google_identity(db: Session, user_id: uuid.UUID) -> AuthIdentity | None:
+    return db.scalar(
+        select(AuthIdentity).where(AuthIdentity.user_id == user_id, AuthIdentity.provider == GOOGLE)
+    )
+
+
+def google_sign_in(
+    db: Session,
+    settings: Settings,
+    *,
+    subject: str,
+    email: str,
+    name: str | None,
+    ip: str,
+    user_agent: str | None,
+) -> Outcome:
+    """Sign in with a Google identity whose email Google has verified.
+
+    Known identity → that account. Otherwise an account with the same email is linked.
+    If that account never verified its email, whoever created it may not own the address
+    (pre-account-takeover), so its password and sessions are removed first. Otherwise a new
+    account is created with no password.
+    """
+    secret = settings.secret_key.get_secret_value()
+    rl.hit(db, rl.LOGIN_PER_IP, anonymise(ip, secret))
+    identity = db.scalar(
+        select(AuthIdentity).where(AuthIdentity.provider == GOOGLE, AuthIdentity.subject == subject)
+    )
+    if identity is not None:
+        user = db.get(User, identity.user_id)
+        assert user is not None
+    else:
+        user = find_user_by_email(db, email)
+        if user is None:
+            user = User(
+                email=normalise_email(email),
+                email_verified_at=now(),
+                password_hash=None,
+                display_name=name,
+            )
+            db.add(user)
+            db.flush()
+            record_event(db, "account_created", user_id=user.id, method=GOOGLE)
+        else:
+            if google_identity(db, user.id) is not None:
+                # The account is already linked to a different Google account.
+                raise AppError(
+                    409,
+                    "google_account_mismatch",
+                    "This email's account is linked to a different Google account.",
+                )
+            if not user.is_verified:
+                user.password_hash = None
+                revoke_all_sessions(db, user.id, reason="google_link_unverified_account")
+                user.email_verified_at = now()
+                record_event(db, "unverified_account_secured", user_id=user.id)
+        db.add(AuthIdentity(user_id=user.id, provider=GOOGLE, subject=subject))
+        record_event(db, "identity_linked", user_id=user.id, provider=GOOGLE)
+    if user.status != UserStatus.ACTIVE:
+        db.commit()
+        raise AppError(403, "account_restricted", "This account is temporarily restricted.")
+    if user.display_name is None and name:
+        user.display_name = name
+    issued = create_session(db, user, settings, user_agent)
+    record_event(db, "login_succeeded", user_id=user.id, ip=anonymise(ip, secret), method=GOOGLE)
+    db.commit()
+    return Outcome([], issued, user)
+
+
+def google_reauthenticate(db: Session, session: UserSession, user: User, subject: str) -> None:
+    """Confirm a sensitive action with the Google account already linked to this user."""
+    rl.hit(db, rl.REAUTH_PER_SESSION, str(session.id))
+    identity = google_identity(db, user.id)
+    if identity is None or identity.subject != subject:
+        record_event(db, "reauth_failed", user_id=user.id, method=GOOGLE)
+        db.commit()
+        raise AppError(
+            401, "invalid_credentials", "That Google account isn't the one linked to you."
+        )
+    session.reauthenticated_at = now()
+    record_event(db, "reauthenticated", user_id=user.id, method=GOOGLE)
+    db.commit()

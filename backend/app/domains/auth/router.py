@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Query, Request, Response
+from fastapi.responses import RedirectResponse
 
 from app.core.errors import AppError
 from app.db.session import new_session
-from app.domains.auth import service
+from app.domains.auth import google, service
 from app.domains.auth.deps import (
     AppSettings,
     CurrentAuth,
@@ -50,6 +52,7 @@ def user_out(user: User) -> UserOut:
         display_name=user.display_name,
         role=user.role,
         email_verified=user.is_verified,
+        has_password=user.password_hash is not None,
         created_at=user.created_at,
     )
 
@@ -177,13 +180,100 @@ def reset_password(
     return _session_response(response, settings, outcome)
 
 
+@auth_router.get("/providers")
+def sign_in_providers(settings: AppSettings) -> dict[str, bool]:
+    """Which sign-in methods are configured, so the UI never shows a broken button."""
+    return {"google": google.configured(settings)}
+
+
+# The signed-in app is served at /app/ (the site root is the public landing page).
+APP = "/app/"
+
+
+def _login_redirect(code: str) -> RedirectResponse:
+    return RedirectResponse(f"{APP}#/login?google={code}", status_code=303)
+
+
 @auth_router.get("/google/start", include_in_schema=False)
-def google_start() -> None:
-    # Requires a Google OAuth client the developer creates (decision 0008). Until configured,
-    # say so honestly rather than presenting a broken button.
-    raise AppError(
-        503, "feature_unavailable", "Google sign-in isn't set up yet. Use email for now."
+def google_start(
+    request: Request,
+    db: DbSession,
+    settings: AppSettings,
+    mode: Annotated[Literal["signin", "reauth"], Query()] = "signin",
+    next: Annotated[str | None, Query(max_length=100)] = None,
+) -> RedirectResponse:
+    if not google.configured(settings):
+        return _login_redirect("unavailable")
+    if mode == "reauth" and optional_auth(request, db, settings) is None:
+        return _login_redirect("expired")
+    url, cookie = google.begin(settings, mode, next)
+    response = RedirectResponse(url, status_code=303)
+    response.set_cookie(
+        google.flow_cookie_name(settings),
+        cookie,
+        max_age=google.FLOW_TTL_SECONDS,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",  # sent on Google's top-level redirect back to us
+        path="/",
     )
+    response.headers["cache-control"] = "no-store"
+    return response
+
+
+@auth_router.get("/google/callback", include_in_schema=False)
+def google_callback(
+    request: Request,
+    db: DbSession,
+    settings: AppSettings,
+    code: Annotated[str | None, Query(max_length=2048)] = None,
+    state: Annotated[str | None, Query(max_length=256)] = None,
+    error: Annotated[str | None, Query(max_length=100)] = None,
+) -> RedirectResponse:
+    name = google.flow_cookie_name(settings)
+
+    def done(response: RedirectResponse) -> RedirectResponse:
+        response.delete_cookie(name, path="/", secure=settings.cookie_secure, httponly=True)
+        response.headers["cache-control"] = "no-store"
+        return response
+
+    flow: google.Flow | None = None
+
+    def failed(code: str) -> RedirectResponse:
+        if flow is not None and flow.mode == "reauth":  # still signed in: go back, say so
+            return done(RedirectResponse(f"{APP}#{flow.next}?reauth=failed", status_code=303))
+        return done(_login_redirect(code))
+
+    try:
+        flow = google.read_flow(settings, request.cookies.get(name), state)
+        if error:  # e.g. the user pressed Cancel on Google's page
+            raise google.GoogleError("cancelled")
+        if not code:
+            raise google.GoogleError("rejected")
+        claims = google.exchange(settings, flow, code)
+        if flow.mode == "reauth":
+            ctx = optional_auth(request, db, settings)
+            if ctx is None:
+                raise google.GoogleError("expired")
+            service.google_reauthenticate(db, ctx.session, ctx.user, claims.subject)
+            return done(RedirectResponse(f"{APP}#{flow.next}?reauth=google", status_code=303))
+        outcome = service.google_sign_in(
+            db,
+            settings,
+            subject=claims.subject,
+            email=claims.email,
+            name=claims.name,
+            ip=client_ip(request),
+            user_agent=request.headers.get("user-agent"),
+        )
+    except google.GoogleError as exc:
+        return failed(exc.code)
+    except AppError as exc:
+        return failed(exc.code)
+    response = done(RedirectResponse(f"{APP}#{flow.next}", status_code=303))
+    assert outcome.issued is not None
+    set_session_cookies(response, settings, outcome.issued)
+    return response
 
 
 # --- Account -----------------------------------------------------------------------------------

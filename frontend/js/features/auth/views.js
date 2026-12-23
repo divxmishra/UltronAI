@@ -15,9 +15,36 @@ function card(title, subtitle, ...body) {
   );
 }
 
-function googleButton() {
-  // Shown only when Google sign-in is configured; see /api/v1/auth/google/start (decision 0008).
-  return null;
+const GOOGLE_MESSAGES = {
+  cancelled: "Google sign-in was cancelled. Nothing changed.",
+  expired: "That Google sign-in took too long or was already used. Please try again.",
+  unavailable: "Google sign-in isn't set up yet. Use email for now.",
+  unverified_email: "Google hasn't verified that email address, so we can't use it to sign in.",
+  google_account_mismatch: "This email's account is linked to a different Google account. Use that one, or log in with your password.",
+  account_restricted: "This account is temporarily restricted.",
+  unreachable: "We couldn't reach Google. Check your connection and try again.",
+};
+
+/** "Continue with Google", shown only when the server says it's configured (decision 0017). */
+function googleButton(query) {
+  const slot = h("div", { class: "auth-card__alt" });
+  api
+    .get("/auth/providers")
+    .then((p) => {
+      if (!p.google) return;
+      const next = encodeURIComponent(safeNext(query));
+      slot.append(
+        h("a", { class: "btn btn--secondary btn--block", href: `/api/v1/auth/google/start?next=${next}` }, "Continue with Google"),
+        h("p", { class: "auth-card__or" }, "or use your email"),
+      );
+    })
+    .catch(() => {});
+  return slot;
+}
+
+function googleNotice(query, alert) {
+  const code = query.get("google");
+  if (code) alert.show(GOOGLE_MESSAGES[code] || "Google sign-in didn't work. Please try again or use email.", "error");
 }
 
 function safeNext(query) {
@@ -40,6 +67,7 @@ export function loginView({ query }) {
   const submit = h("button", { type: "submit", class: "btn btn--primary btn--block" }, "Log in");
   const form = h("form", { class: "form" }, alert, fields.email, fields.password, submit);
   if (query.get("deleted") === "1") alert.show("Your account was deleted. A confirmation email is being sent to you.", "success");
+  googleNotice(query, alert);
   handleSubmit(form, {
     fields,
     alert,
@@ -53,7 +81,7 @@ export function loginView({ query }) {
   return card(
     "Welcome back",
     "Log in to continue your preparation.",
-    googleButton(),
+    googleButton(query),
     form,
     h(
       "div",
@@ -114,7 +142,7 @@ export function registerView({ query }) {
   return card(
     "Create your account",
     "Free to use. No resume needed to start.",
-    googleButton(),
+    googleButton(query),
     form,
     h("p", { class: "auth-card__fine" }, "By continuing you agree to how we handle data in ",
       h("a", { href: "/privacy.html" }, "Privacy & Data Controls"), "."),

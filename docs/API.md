@@ -31,7 +31,9 @@
 | POST | `/api/v1/auth/logout` | CSRF | Revokes the current session and clears cookies |
 | POST | `/api/v1/auth/password/forgot` | CSRF | `{email}`. Always `202` |
 | POST | `/api/v1/auth/password/reset` | CSRF | `{token, password}`. Revokes all sessions, then signs in |
-| GET | `/api/v1/auth/google/start` | — | `503 feature_unavailable` until an OAuth client is configured |
+| GET | `/api/v1/auth/providers` | — | `{google: bool}`: whether Google sign-in is configured |
+| GET | `/api/v1/auth/google/start` | — (`mode=reauth` needs a session) | `?mode=signin\|reauth&next=/path` → 303 to Google with PKCE, state and nonce; sets a 10-minute signed flow cookie. Not configured → 303 `/app/#/login?google=unavailable` |
+| GET | `/api/v1/auth/google/callback` | flow cookie | Exchanges the code, validates the ID token, signs in, links or creates the account (or confirms a reauth), then 303 to `/app/#{next}`. Errors → `/app/#/login?google=<reason>` (reauth: `/app/#{next}?reauth=failed`) |
 | GET | `/api/v1/account/me` | session | Current user |
 | PATCH | `/api/v1/account/me` | session + CSRF | `{display_name}` |
 | GET | `/api/v1/account/sessions` | session | Active sessions (device summary, created and last-seen times, current flag) |

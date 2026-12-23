@@ -238,3 +238,18 @@ def test_app_screenshots(browser: Browser, base_url: str, mailpit: Mailpit, arti
         page.wait_for_load_state("networkidle")
         page.screenshot(path=str(artifacts / f"app-settings-{name}.png"), full_page=True)
         ctx.close()
+
+
+def test_google_sign_in_hidden_when_not_configured(ctx: BrowserContext, base_url: str) -> None:
+    # The e2e server has no Google client, so no broken button is shown.
+    page = ctx.new_page()
+    page.goto(f"{base_url}/app/#/login")
+    expect(page.get_by_role("heading", name="Welcome back")).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    expect(page.get_by_role("link", name="Continue with Google")).to_have_count(0)
+    # Coming back from a cancelled Google sign-in explains what happened.
+    page.goto(f"{base_url}/app/#/login?google=cancelled")
+    expect(page.get_by_text("Google sign-in was cancelled. Nothing changed.")).to_be_visible()
+    # The start URL never sends anyone to Google when it isn't configured.
+    page.goto(f"{base_url}/api/v1/auth/google/start")
+    expect(page.get_by_text("Google sign-in isn't set up yet.")).to_be_visible()

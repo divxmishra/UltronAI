@@ -5,8 +5,8 @@ import { h } from "../../core/dom.js";
 import { alertBox, showError } from "../../core/form.js";
 import { resetNotifications } from "../../core/notifications.js";
 import { navigate } from "../../core/router.js";
-import { sessionEnded } from "../../core/session.js";
-import { fmtDate, withReauth } from "../../core/ui.js";
+import { currentUser, sessionEnded } from "../../core/session.js";
+import { fmtDate, googleReauthUrl, withReauth } from "../../core/ui.js";
 
 const KEEP = [
   ["", "Until I delete them"],
@@ -176,6 +176,7 @@ function deletionStatus(data) {
 }
 
 function deleteAccountDialog() {
+  const googleOnly = currentUser()?.has_password === false;
   const pw = h("input", { id: "del-pw", class: "input", type: "password", autocomplete: "current-password", required: true });
   const confirm = h("input", { id: "del-confirm", class: "input", autocomplete: "off", required: true, "aria-describedby": "del-confirm-hint" });
   const err = h("p", { class: "field__error", id: "del-err", role: "alert" });
@@ -186,7 +187,9 @@ function deleteAccountDialog() {
     { class: "stack", novalidate: true },
     h("h2", { id: "del-h" }, "Delete your account?"),
     h("p", { class: "panel__meta" }, "Everything is removed now. This can't be undone. Download your data first if you want a copy."),
-    h("div", { class: "field" }, h("label", { for: "del-pw" }, "Password"), pw),
+    googleOnly
+      ? h("p", { class: "panel__meta" }, "You sign in with Google. If we ask, ", h("a", { href: googleReauthUrl() }, "confirm with Google"), " first, then come back and delete.")
+      : h("div", { class: "field" }, h("label", { for: "del-pw" }, "Password"), pw),
     h("div", { class: "field" }, h("label", { for: "del-confirm" }, "Type DELETE to confirm"), h("p", { class: "field__hint", id: "del-confirm-hint" }, "Capital letters."), confirm),
     err,
     h("div", { class: "fact-form__actions" }, go, cancel),
@@ -204,7 +207,7 @@ function deleteAccountDialog() {
     }
     go.disabled = true;
     try {
-      await api.post("/account/delete", { password: pw.value, confirm: confirm.value });
+      await api.post("/account/delete", googleOnly ? { confirm: confirm.value } : { password: pw.value, confirm: confirm.value });
       dlg.close();
       resetNotifications();
       sessionEnded();
@@ -217,7 +220,7 @@ function deleteAccountDialog() {
   });
   document.body.append(dlg);
   dlg.showModal();
-  pw.focus();
+  (googleOnly ? confirm : pw).focus();
 }
 
 export function dataPanel() {

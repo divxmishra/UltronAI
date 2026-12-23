@@ -50,6 +50,8 @@ class UserOut(BaseModel):
     display_name: str | None
     role: str
     email_verified: bool
+    # False for Google-only accounts: they confirm sensitive actions with Google instead.
+    has_password: bool = True
     created_at: datetime
 
 

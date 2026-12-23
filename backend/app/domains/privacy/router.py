@@ -32,7 +32,8 @@ class RetentionIn(BaseModel):
 
 
 class DeleteAccountIn(BaseModel):
-    password: str = Field(min_length=1, max_length=256)
+    # Required for accounts with a password; Google-only accounts confirm with Google first.
+    password: str | None = Field(default=None, min_length=1, max_length=256)
     confirm: str = Field(max_length=32)
 
 
@@ -88,8 +89,20 @@ def delete_account(
             "Type DELETE to confirm.",
             details=[{"field": "confirm", "message": "Type DELETE to confirm."}],
         )
-    # Rate-limited password check; a wrong password changes nothing.
-    auth_service.reauthenticate(db, settings, ctx.session, ctx.user, body.password)
+    if ctx.user.password_hash is None:
+        # Google-only account: a recent "confirm with Google" stands in for the password.
+        if not auth_service.has_recent_reauth(settings, ctx.session):
+            raise AppError(403, "reauth_required", "Confirm with Google to continue.")
+    elif body.password is None:
+        raise AppError(
+            422,
+            "validation_error",
+            "Enter your password.",
+            details=[{"field": "password", "message": "Enter your password."}],
+        )
+    else:
+        # Rate-limited password check; a wrong password changes nothing.
+        auth_service.reauthenticate(db, settings, ctx.session, ctx.user, body.password)
     pending = auth_service.account_deleted_email(db, settings, ctx.user)
     service.delete_account(db, settings, ctx.user.id, reason="user")
     clear_session_cookies(response, settings)

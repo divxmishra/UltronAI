@@ -21,6 +21,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0014](decisions/0014-data-rights-and-backups.md) | Data rights: export ZIP, immediate account deletion, deletion ledger in DB and file replayed after restore, daily retention; encrypted backup bundles with restore drill | Accepted (dev); backups not live |
 | [0015](decisions/0015-pwa-notifications-service-notices.md) | Network-first offline shell (no API caching), notices computed from own records, opt-in browser notifications without push, admin service notices and maintenance mode | Accepted (dev); device checks pending |
 | [0016](decisions/0016-groq-llm-approval.md) | GroqCloud approved for LLM only (gpt-oss-120b, Zero Data Retention on, US region disclosed), quotas under the free limits, answers must be stated in the cited passage | Accepted 2026-12-23 |
+| [0017](decisions/0017-google-sign-in.md) | Google sign-in via OIDC code flow with PKCE, state and nonce; claims validated, with no signature fetch (token comes straight from Google over TLS); safe account linking; Google reauth for accounts without a password | Accepted 2026-12-24; real-account check pending |
 
 ## Open verification tasks (CLAUDE.md §25)
 
