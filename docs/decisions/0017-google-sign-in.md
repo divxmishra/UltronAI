@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-24
 - **Status:** Accepted. The developer created the OAuth client (Testing mode, their own account
-  as test user). A manual check with a real Google account is pending.
+  as test user). Manually verified 2026-12-24: sign-in with the developer's real Google account works locally.
 
 ## Need
 
