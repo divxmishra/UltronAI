@@ -89,7 +89,35 @@ so the layout can be reviewed and rehearsed locally first.
 Uvicorn trusts `X-Forwarded-For` only because port 8000 is never published; rate limits then
 see the real client IP. Do not publish 8000.
 
-Still to do before any deployment (Phase 6): build and run the stack locally as a rehearsal,
-verify the image tags still exist, run the backup and restore drill against the containerised
-database (backups use `ULTRON_BACKUP_PG_CONTAINER`), confirm firewall rules, and test rollback.
-None of this has been run yet.
+### Backups in production
+
+The `backup` compose service (profile `backup`) is the app image plus `pg_dump`/`pg_restore`
+17 from the PostgreSQL apt repository. It reads the data volume and writes bundles to
+`./backups` on the host, outside the data volumes. Copy them off the VM as well.
+
+```bash
+docker compose -f compose.prod.yml --profile backup run --rm backup create
+docker compose -f compose.prod.yml --profile backup run --rm backup drill
+```
+
+### Local rehearsal (2026-12-24)
+
+The full stack was built and run on the development laptop with throwaway values
+(`ULTRON_DOMAIN=localhost`) and then torn down.
+
+| Check | Result |
+|---|---|
+| Image build | OK (first build about 7 minutes) |
+| Migrations 0001–0014 via the `migrate` service | OK |
+| Health | API healthy after fixing the health check (it must send an allowed `Host`, and startup takes over 20 s on this laptop, so `start-period` is 90 s) |
+| HTTP → HTTPS redirect, HSTS, CSP, nosniff, frame denial | OK |
+| Unknown `Host` header | Answered by Caddy with an empty response; never reaches the app |
+| Published ports | Only Caddy (80/443). API, worker and database are internal |
+| Register, log in, upload to the read-only container, worker indexing, cited search | OK |
+| AI without a Groq key | Correctly reported as unavailable |
+| Encrypted backup (`backup create`) | OK: file starts with `ULTRONBK`, no plaintext found |
+| Restore drill (`backup drill`) | **OK**: recovery 67.7 s, data-loss window 75 s, no missing files, audit chain intact, schema at head |
+| Memory at idle | API about 76 MiB, worker about 63 MiB, database about 63 MiB |
+
+Still to do at deployment: confirm the image tags on the server, firewall rules on the VM,
+off-site copy of backups, a real domain and TLS, and a rollback test.

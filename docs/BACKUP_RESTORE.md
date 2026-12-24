@@ -82,6 +82,7 @@ counts) → timings recorded.
 | Date | Where | Data | Result | Restore time | Notes |
 |---|---|---|---|---|---|
 | 2026-12-17 | Windows 11 laptop, Docker PostgreSQL 17 (tools in container) | e2e test database: 7 users, 36 stored files, 35 KB bundle | **ok** | 31.4 s (create 8.2 s, verify 1.5 s) | migrated to 0012; 1 file reference, 0 missing; 3 ledger entries, 0 failed; audit chain ok |
+| 2026-12-24 | Production compose stack rehearsed on the laptop (`backup` service, `pg_dump` 17.12 in the image, data volume mounted) | Rehearsal data: 1 user, 1 indexed document, 34 KB bundle | **ok** | 67.7 s | migrated to 0014; 0 missing files; audit chain ok; schema at head |
 
 The drill's "data loss window" (46 s) is only the gap between creating and restoring the test
 bundle. The real recovery point is the time since the last scheduled backup, which is not set
@@ -95,7 +96,8 @@ and refusal of a bundle whose checksum does not match.
 ## Not done yet
 
 - Scheduled backups (a timer on the host) and upload to an independent destination.
-- A drill on the production host, then repeated for every release candidate.
+- A drill on the real production host (the production layout itself was rehearsed locally on
+  2026-12-24), then repeated for every release candidate.
 
 ## Local development data
 The local DB lives in the Docker volume `ultron-dev_ultron_pgdata`. It contains only test data and

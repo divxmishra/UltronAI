@@ -410,7 +410,7 @@ Ownership, auth and uploads: Tested (Phases 1–3, see SECURITY.md).
 | Postgres-backed job queue | 1/3 | Tested (decision 0008; worker also queues daily maintenance) |
 | Production hosting decision (OCI or alternative) | 5–6 | Not started |
 | Backups, restore drill, deletion ledger | 5 | Built and tested locally (encrypted bundles, verify, non-overwriting restore, drill 2026-12-17 ok). Not live: no host, no off-site destination, no schedule |
-| Deployment automation and rollback | 5 | Partial: `Dockerfile` (non-root, pinned), `compose.prod.yml` (internal DB network, read-only app containers, only Caddy public), `deploy/Caddyfile`. **Not built or run yet**; local rehearsal, rollback test and image-tag check are Phase 6 tasks |
+| Deployment automation and rollback | 5 | Partial: `Dockerfile` (app and backup targets), `compose.prod.yml`, `deploy/Caddyfile`. **Full stack rehearsed locally on 2026-12-24** (HTTPS, headers, internal-only database, read-only containers, sign-in, upload, worker, search, backup and restore drill ok in 67.7 s). Not deployed; rollback on a real host not tested |
 
 ### §19: PWA, offline and notifications (Phase 5)
 | Requirement | Status |
