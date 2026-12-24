@@ -184,6 +184,10 @@ def _replay(db: Session, settings: Settings, row: DeletionLedger) -> bool:
             learning.delete_document(db, owner, sid)
         elif kind is LedgerKind.LEARNING_QUIZ:
             study.delete_quiz(db, owner, sid)
+        elif kind is LedgerKind.PROVIDER_KEY:
+            from app.providers import byok
+
+            return byok.delete_by_id(db, owner, sid)
         elif kind is LedgerKind.INTERVIEW_SESSION:
             interview.delete_session(db, owner, sid)
         elif kind is LedgerKind.PRACTICE_ATTEMPT:

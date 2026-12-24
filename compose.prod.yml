@@ -2,10 +2,9 @@
 # Public deployment needs the Phase 6 gate and explicit developer approval. Rehearse locally
 # first. This is not high availability (one VM, one database).
 #
-#   cp .env.example .env.prod   # fill real values on the server only; never commit it
-#   docker compose -f compose.prod.yml build
-#   docker compose -f compose.prod.yml run --rm migrate
-#   docker compose -f compose.prod.yml up -d
+#   deploy/init-env.sh <domain>   # creates .env.prod with random secrets; never commit it
+#   deploy/deploy.sh               # build, pre-deploy backup, migrate, start, health check
+#   (manual: docker compose --env-file .env.prod -f compose.prod.yml ...)
 #
 # Only Caddy publishes ports (80/443). The database, API and worker sit on an internal
 # network with no route to the internet; outbound provider calls (email, AI) need the

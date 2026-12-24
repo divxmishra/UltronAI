@@ -84,6 +84,10 @@ so the layout can be reviewed and rehearsed locally first.
 | `Dockerfile` | One image for API and worker. Pinned base (`python:3.12.10-slim-bookworm`) and pinned dependencies, non-root user `ultron` (uid 10001), no secrets, health check on `/api/v1/health/live` |
 | `compose.prod.yml` | `db` (pgvector, internal network only), `migrate` (profile, runs Alembic), `api`, `worker`, `caddy`. App containers are read-only with `/tmp` as tmpfs, all capabilities dropped, `no-new-privileges`, memory limits. Only Caddy publishes 80/443 |
 | `deploy/Caddyfile` | TLS (automatic ACME certificates), HSTS, compression, 25 MB request cap, proxy to `api:8000` |
+| `deploy/setup-server.sh` | One-time Ubuntu 24.04 setup: updates, Docker from Docker's repository, automatic security updates, SSH keys only, host firewall 22/80/443, 2 GB swap |
+| `deploy/init-env.sh` | Creates `.env.prod` (mode 600) from `deploy/env.prod.example` with fresh random secrets; prints none of them |
+| `deploy/deploy.sh` | Build images tagged with the git commit, pre-deployment backup, migrate, start, HTTPS health check. `deploy.sh rollback` restarts the previous image without touching the database |
+| `deploy/ultron-backup.{service,timer}` | Nightly encrypted backup at 02:30 (systemd) |
 | `.dockerignore` | Keeps `.env*`, `var/`, tests, docs and git history out of the image |
 
 Uvicorn trusts `X-Forwarded-For` only because port 8000 is never published; rate limits then
@@ -96,8 +100,8 @@ The `backup` compose service (profile `backup`) is the app image plus `pg_dump`/
 `./backups` on the host, outside the data volumes. Copy them off the VM as well.
 
 ```bash
-docker compose -f compose.prod.yml --profile backup run --rm backup create
-docker compose -f compose.prod.yml --profile backup run --rm backup drill
+docker compose --env-file .env.prod -f compose.prod.yml --profile backup run --rm backup create
+docker compose --env-file .env.prod -f compose.prod.yml --profile backup run --rm backup drill
 ```
 
 ### Local rehearsal (2026-12-24)
@@ -121,3 +125,37 @@ The full stack was built and run on the development laptop with throwaway values
 
 Still to do at deployment: confirm the image tags on the server, firewall rules on the VM,
 off-site copy of backups, a real domain and TLS, and a rollback test.
+
+## Deploying to a VM (runbook)
+
+Needs the developer's explicit approval at the time (CLAUDE.md §0, Phase 6). Everything below
+runs on the developer's own accounts. No credentials are ever shared in a chat.
+
+1. **OCI console** (Always Free only, never upgrade to Pay As You Go):
+   - Create an **Ampere A1** instance with Ubuntu 24.04, 2 OCPU, 12 GB RAM, and your SSH public
+     key. If you see "Out of capacity", retry later or in another availability domain.
+   - VCN → Security List → add ingress TCP 80 and 443 from `0.0.0.0/0`. SSH (22) is already
+     open.
+2. **DNS:** point your domain (or a free DuckDNS subdomain) at the instance's public IP.
+3. **On the VM:**
+   ```bash
+   sudo git clone https://github.com/divxmishra/UltronAI.git /opt/ultron
+   sudo chown -R "$USER" /opt/ultron && cd /opt/ultron
+   sudo bash deploy/setup-server.sh        # then log out and back in
+   deploy/init-env.sh your.domain          # creates .env.prod, prints no secrets
+   nano .env.prod                          # SMTP, Groq, Google values (optional)
+   deploy/deploy.sh
+   sudo cp deploy/ultron-backup.service deploy/ultron-backup.timer /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now ultron-backup.timer
+   ```
+4. **Google sign-in:** add `https://your.domain/api/v1/auth/google/callback` as an authorised
+   redirect URI on the OAuth client.
+5. **First admin:** register and verify your account in the app, then:
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yml exec -w /app/backend api \
+     python -m app.domains.admin.cli grant --email you@example.com --perm all
+   ```
+6. **Verify:** run a restore drill (`... run --rm backup drill`) and record it in
+   `docs/BACKUP_RESTORE.md`. Copy `backups/` off the VM.
+
+Updates: `git pull && deploy/deploy.sh`. If the health check fails: `deploy/deploy.sh rollback`.

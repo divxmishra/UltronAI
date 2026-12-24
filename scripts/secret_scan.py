@@ -28,8 +28,9 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
     (
         "ULTRON secret assigned",
         re.compile(
-            r"^\s*ULTRON_(?:SECRET_KEY|BACKUP_KEY|SMTP_PASSWORD|[A-Z]+_API_KEY)\s*[=:]\s*"
-            r"['\"]?(?!change-me|ci-only|$|\$\{)[^\s'\"#]{8,}",
+            # [ \t]* (not \s*): an empty value must not run on into the next line.
+            r"^[ \t]*ULTRON_(?:SECRET_KEY|SECRETS_KEY|BACKUP_KEY|SMTP_PASSWORD|[A-Z]+_API_KEY)"
+            r"[ \t]*[=:][ \t]*['\"]?(?!change-me|ci-only|$|\$\{|__[A-Z_]+__)[^\s'\"#]{8,}",
             re.M,
         ),
     ),

@@ -118,6 +118,10 @@ class ProviderRegistry:
     def settings(self) -> Settings:
         return self._settings or get_settings()
 
+    def with_settings(self, settings: Settings) -> ProviderRegistry:
+        """The same entries with different settings (used to apply a user's own key)."""
+        return ProviderRegistry(self._entries.values(), settings)
+
     def all(self) -> list[ProviderEntry]:
         return list(self._entries.values())
 

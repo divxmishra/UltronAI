@@ -3,6 +3,7 @@
 import { h, icon } from "./dom.js";
 import { notificationBell, resetNotifications } from "./notifications.js";
 import { navigate } from "./router.js";
+import { searchButton } from "./search.js";
 import { currentUser, onUserChange, signOut } from "./session.js";
 
 export const PRIMARY_NAV = [
@@ -105,7 +106,7 @@ export function renderShell(root, active) {
         h("img", { class: "brand__mark", src: "/icons/icon.svg", alt: "", width: "28", height: "28" }),
         h("span", { class: "brand__name" }, "ULTRON ", h("span", { class: "brand__ai" }, "AI")),
       ),
-      h("div", { class: "app-top__end" }, notificationBell(), h("div", { class: "account" }, menuButton, menu)),
+      h("div", { class: "app-top__end" }, searchButton(active), notificationBell(), h("div", { class: "account" }, menuButton, menu)),
     ),
     h("nav", { class: "app-side", "aria-label": "Primary" }, navItems("side")),
     main,

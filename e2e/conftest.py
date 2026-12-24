@@ -6,6 +6,7 @@ Override with ULTRON_E2E_CHANNEL=chrome. Run: .venv\\Scripts\\python -m pytest e
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -99,6 +100,8 @@ def base_url() -> Iterator[str]:
         "ULTRON_GROQ_API_KEY": "",  # e2e never calls a real AI provider
         "ULTRON_GOOGLE_CLIENT_ID": "",  # nor real Google sign-in
         "ULTRON_GOOGLE_CLIENT_SECRET": "",
+        # A throwaway per-run value so the optional own-key (BYOK) settings can be exercised.
+        "ULTRON_SECRETS_KEY": base64.urlsafe_b64encode(os.urandom(32)).decode(),
         "ULTRON_DATABASE_URL": _E2E["url"],
         "ULTRON_PUBLIC_BASE_URL": f"http://127.0.0.1:{port}",
         "ULTRON_RATE_LIMIT_SCALE": "50",  # many sign-ups from 127.0.0.1 in one run
@@ -134,7 +137,8 @@ def base_url() -> Iterator[str]:
         stderr=worker_log,
     )
     url = f"http://127.0.0.1:{port}"
-    deadline = time.monotonic() + 30
+    # Startup can take over 30 s on a busy 8 GB laptop; this only bounds the wait.
+    deadline = time.monotonic() + float(os.environ.get("ULTRON_E2E_START_TIMEOUT", "90"))
     while time.monotonic() < deadline:
         try:
             with urllib.request.urlopen(f"{url}/api/v1/health/live", timeout=1):  # noqa: S310

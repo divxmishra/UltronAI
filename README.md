@@ -17,11 +17,12 @@ exists.
 
 | Area | What works today |
 |---|---|
-| **Account** | Email and password with verification and reset, **Sign in with Google**, server-side sessions, device list, reauthentication for sensitive actions |
+| **Account** | Email and password with verification and reset, **Sign in with Google**, server-side sessions, device list, reauthentication for sensitive actions, optional **own AI key** (encrypted, never shown again) |
+| **Search** | Top-bar search across your own profile, goals, interviews, documents and roadmap tasks, scoped to the area you're in |
 | **Profile** | Resume upload (PDF, DOCX, PPTX, TXT, Markdown) with review-before-save extraction, or manual entry. Every fact keeps its source. Multiple resume versions and career goals |
 | **Career Intelligence** | Versioned role catalogue, deterministic eligibility and 0–100 match score with the evidence shown, skill gaps. Job sources are a registry: none is enabled until its terms are verified, so no listings are invented |
 | **Interview Studio** | HR, technical, project, behavioural, mixed and custom interviews; strict mode; pause and resume; recovery after a reload. Voice runs on the device (Chrome); text works everywhere. Evidence-based reports with disputes. Speaking practice in 8 modes |
-| **Learning Hub** | Private library, search that answers only from the documents you choose, with clickable citations, and abstains otherwise. **AI summaries and quizzes** (GroqCloud), where every point must be stated in the passage it cites; weak topics |
+| **Learning Hub** | Private library, search that answers only from the documents you choose, with clickable citations, and abstains otherwise. **AI summaries and quizzes** (GroqCloud, run as LangGraph workflows), where every point must be stated in the passage it cites; weak topics |
 | **Progress** | Roadmaps that change only with your approval, and task progress kept separate from confirmed skills |
 | **Admin Console** | Least-privilege roles, audited actions, provider kill switches, job-source registry, security events, system health, service notices and maintenance mode |
 | **Privacy** | Data export (ZIP), account deletion, deletion ledger replayed after a restore, retention settings, raw audio never stored |
@@ -29,7 +30,7 @@ exists.
 
 ## Stack
 
-Python 3.12 · FastAPI · SQLAlchemy 2 + Alembic · PostgreSQL 17 + pgvector · HTML5, CSS3 and
+Python 3.12 · FastAPI · LangGraph · SQLAlchemy 2 + Alembic · PostgreSQL 17 + pgvector · HTML5, CSS3 and
 plain ES modules (no framework, no build step) · Docker Compose · Caddy · pytest, Playwright
 and axe-core.
 
@@ -74,6 +75,7 @@ http://localhost:8025. Port 8000 must be free: stop any other project using it f
 |---|---|---|
 | `ULTRON_GROQ_API_KEY` | AI summaries and quizzes | console.groq.com → API Keys (free plan). Turn on Zero Data Retention in Settings → Data Controls |
 | `ULTRON_GOOGLE_CLIENT_ID`, `ULTRON_GOOGLE_CLIENT_SECRET` | Sign in with Google | Google Cloud → Google Auth Platform → Clients → Web application. Redirect URI `http://localhost:8000/api/v1/auth/google/callback` |
+| `ULTRON_SECRETS_KEY` | Users can add their own AI key | Same command as the backup key, but a **different** value |
 | `ULTRON_BACKUP_KEY` | Encrypted backups | `.venv\Scripts\python -m app.ops.backup keygen` (from `backend\`). Keep an offline copy: without it, backups can't be restored |
 
 Without these keys the related features say "not available yet". Nothing breaks, and nothing

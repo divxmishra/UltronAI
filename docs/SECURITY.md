@@ -40,6 +40,9 @@ test. Everything else is a plan.
 | Google sign-in: PKCE S256, state and nonce in a signed 10-minute HttpOnly cookie, ID token claims validated (issuer, audience, expiry, nonce, verified email), open redirects blocked | `auth/google.py`, `auth/router.py` | `test_google_auth.py` |
 | Unverified account with the same email secured before linking (password and sessions removed) | `auth/service.py` `google_sign_in` | `test_unverified_squatter_account_is_secured` |
 | Google-only accounts confirm sensitive actions with the linked Google account | `auth/service.py` `google_reauthenticate` | `test_google_reauth_unlocks_account_deletion` |
+| Own AI keys (BYOK): AES-256-GCM under a separate server secret, bound to user + provider, write-only, reauth + consent, same approval and kill switches, separate quota, wrong key can't trip the platform circuit, ledgered deletion | `providers/byok.py`, `domains/byok/router.py` | `test_byok.py` |
+| Search filters on the signed-in user; `%`/`_` escaped; bounded | `domains/search/service.py` | `test_search.py` |
+| Agent graphs: allow-listed tasks only, step limit, LangSmith tracing forced off, redacted run records | `agents/` | `test_agents.py` |
 
 ## Planned (by phase)
 - **Phase 1 (remaining):**
@@ -56,7 +59,8 @@ test. Everything else is a plan.
   provider kill switch, no private content in the console.
 - **Phase 5 (in progress):** data rights and encrypted backups (decision 0014); incident
   runbook and maintenance mode (below); secret scanning in CI. Still open: container scanning
-  (no application image yet), Postgres row-level security as defence in depth.
+  of the application image (built and rehearsed locally 2026-12-24, not yet scanned), Postgres
+  row-level security as defence in depth.
 
 ## Incident runbook (CLAUDE.md §16)
 

@@ -66,6 +66,18 @@ DEFAULT_QUOTAS: dict[str, tuple[Quota, ...]] = {
 }
 USER_FAIR_USE = Quota(window_seconds=3600, max_calls=120, per_user=True)
 
+# Calls made on a user's own key (BYOK) are counted under ``<provider>:byok`` so they never use
+# the platform's shared free quota. They still get per-user limits that protect this server;
+# the provider's own limits on the user's account apply on top.
+BYOK_QUOTAS: tuple[Quota, ...] = (
+    Quota(window_seconds=60, max_calls=9, per_user=True),
+    Quota(window_seconds=86_400, max_calls=500, per_user=True),
+)
+
+
+def usage_account(provider_id: str, byok: bool) -> str:
+    return f"{provider_id}:byok" if byok else provider_id
+
 
 class ProviderUsage(UUIDPk, Base):
     __tablename__ = "provider_usage"
@@ -217,24 +229,31 @@ def guarded_call[T](
     registry: ProviderRegistry | None = None,
     quotas: tuple[Quota, ...] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    byok: bool = False,
 ) -> T:
+    """``byok`` marks a call made on the user's own key: approval, kill switches and retries
+    are unchanged, but usage is counted separately and the platform circuit is not touched."""
     reg = registry or default_registry()
+    real_id = provider_id
+    provider_id = usage_account(real_id, byok)
+    if byok and user_id is None:
+        raise ValueError("a BYOK call needs a user")
     try:
-        reg.require_usable(provider_id, capability)
+        reg.require_usable(real_id, capability)
     except ProviderUnavailableError as exc:
         _record(db, provider_id, capability, feature, user_id, "refused", "not_usable", None, 0)
         db.commit()
         raise exc from None
-    if admin_disabled(db, provider_id):
+    if admin_disabled(db, real_id):
         _record(db, provider_id, capability, feature, user_id, "refused", "admin_disabled", None, 0)
         db.commit()
         raise ProviderUnavailableError(capability, "disabled by an administrator")
     at = now()
-    if circuit_open(db, provider_id, at):
+    if not byok and circuit_open(db, provider_id, at):
         _record(db, provider_id, capability, feature, user_id, "refused", "circuit_open", None, 0)
         db.commit()
         raise ProviderUnavailableError(capability, "temporarily unavailable after repeated errors")
-    reason = quota_reason(db, provider_id, user_id, units, at, quotas)
+    reason = quota_reason(db, provider_id, user_id, units, at, BYOK_QUOTAS if byok else quotas)
     if reason:
         _record(db, provider_id, capability, feature, user_id, "refused", "quota", None, 0)
         db.commit()
@@ -276,15 +295,24 @@ def guarded_call[T](
                 (time.monotonic() - started) * 1000,
                 0,
             )
+            if byok:
+                db.commit()
+                message = (
+                    "the service refused your own key; check or replace it in Settings"
+                    if last in {"http_401", "http_403"}
+                    else "the service returned an error"
+                )
+                raise ProviderUnavailableError(capability, message) from None
             _failure(db, provider_id, last)
             db.commit()
             raise ProviderUnavailableError(capability, "the service returned an error") from None
         latency = (time.monotonic() - started) * 1000
         _record(db, provider_id, capability, feature, user_id, "ok", None, latency, units)
-        c = _circuit(db, provider_id)
-        c.consecutive_failures = 0
-        c.open_until = None
-        c.updated_at = now()
+        if not byok:
+            c = _circuit(db, provider_id)
+            c.consecutive_failures = 0
+            c.open_until = None
+            c.updated_at = now()
         db.commit()
         log.info(
             "provider_call",
@@ -298,7 +326,8 @@ def guarded_call[T](
             },
         )
         return result
-    _failure(db, provider_id, last)
+    if not byok:
+        _failure(db, provider_id, last)
     db.commit()
     raise ProviderUnavailableError(capability, "the service isn't responding")
 

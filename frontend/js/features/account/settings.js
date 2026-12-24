@@ -1,4 +1,4 @@
-// Profile & Settings: name, theme, password, signed-in devices.
+// Profile & Settings: name, theme, password, signed-in devices, optional own AI key.
 import { api } from "../../core/api.js";
 import { announce } from "../../core/a11y.js";
 import { h } from "../../core/dom.js";
@@ -7,6 +7,7 @@ import { initThemePicker } from "../../core/theme.js";
 import { resetTips } from "../../core/ui.js";
 import { dataPanel } from "./data.js";
 import { installPanel } from "./install.js";
+import { keysPanel } from "./keys.js";
 import { notificationsPanel } from "./notify.js";
 import { currentUser, updateUser } from "../../core/session.js";
 
@@ -263,6 +264,7 @@ export function settingsView({ query } = {}) {
       } }, "Show tips again"),
     ),
     notificationsPanel(),
+    keysPanel(),
     installPanel(),
     dataPanel(),
     feedbackPanel(),

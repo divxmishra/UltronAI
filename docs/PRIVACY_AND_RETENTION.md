@@ -79,6 +79,13 @@ We do not claim complete erasure while a retained backup may still hold a copy.
   `openid email profile` and keep the Google account id, the email and the display name.
   Nothing from ULTRON is sent to Google beyond the sign-in request. Google's own privacy
   terms apply on Google's pages.
+- **Own AI key (BYOK, decision 0018).** Optional. When a user saves their own GroqCloud key,
+  the same passages described above go to GroqCloud on *their* account. The user ticks a
+  consent box naming the provider and the features first. The key is encrypted
+  (AES-256-GCM), never shown again or logged, and deleted (with a deletion-ledger entry) when
+  they remove it or their account. Exports never include it.
+- **Search** reads only the user's own records and the public role catalogue, and returns
+  titles and labels only. Nothing is sent to any provider.
 - No real user data is used for provider evaluation. Benchmarks use non-sensitive fixtures.
 
 ## Browser storage

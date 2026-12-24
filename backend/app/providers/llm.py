@@ -23,6 +23,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.providers import byok
 from app.providers.guard import (
     PermanentProviderError,
     RetryableProviderError,
@@ -92,9 +93,19 @@ TRANSPORTS: dict[str, tuple[Transport, str]] = {
 }
 
 
-def available(registry: ProviderRegistry | None = None) -> str | None:
-    """Id of the first approved, configured LLM provider we have a transport for, or None."""
+def available(
+    registry: ProviderRegistry | None = None,
+    db: Session | None = None,
+    user_id: uuid.UUID | None = None,
+) -> str | None:
+    """Id of the first approved, configured LLM provider we have a transport for, or None.
+
+    With ``db`` and ``user_id``, a provider counts as configured when the user stored their
+    own key for it (BYOK), even if the server has none.
+    """
     reg = registry or default_registry()
+    if db is not None:
+        reg, _ = byok.overlay(db, user_id, reg)
     for entry in reg.usable(Capability.LLM):
         if entry.id in TRANSPORTS:
             return entry.id
@@ -112,7 +123,8 @@ def generate[M: BaseModel](
     registry: ProviderRegistry | None = None,
     transports: dict[str, tuple[Transport, str]] | None = None,
 ) -> M:
-    reg = registry or default_registry()
+    # A user's own key (BYOK) replaces only the credential; approval and kill switches stay.
+    reg, own_keys = byok.overlay(db, user_id, registry or default_registry())
     table = transports or TRANSPORTS
     provider_id = None
     for entry in reg.usable(Capability.LLM):
@@ -132,7 +144,8 @@ def generate[M: BaseModel](
             raise RetryableProviderError("invalid_output") from None
 
     fn: Callable[[], M] = call
-    return guarded_call(
+    uses_own_key = provider_id in own_keys
+    result = guarded_call(
         db,
         provider_id=provider_id,
         capability=Capability.LLM,
@@ -140,4 +153,8 @@ def generate[M: BaseModel](
         fn=fn,
         user_id=user_id,
         registry=reg,
+        byok=uses_own_key,
     )
+    if uses_own_key and user_id is not None:
+        byok.mark_used(db, user_id, provider_id)
+    return result

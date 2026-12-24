@@ -1,0 +1,12 @@
+# Daily encrypted backup (decision 0014). Install:
+#   sudo cp deploy/ultron-backup.service deploy/ultron-backup.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ultron-backup.timer
+[Unit]
+Description=ULTRON AI encrypted backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ultron
+ExecStart=/usr/bin/docker compose --env-file .env.prod -f compose.prod.yml --profile backup run --rm backup create

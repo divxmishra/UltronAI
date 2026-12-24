@@ -39,15 +39,15 @@ client → RequestContextMiddleware (request ID, security headers, minimal acces
        → error handlers → {"error": {code, message, request_id}}
 ```
 
-## Planned module boundaries (from CLAUDE.md §11)
+## Module boundaries (from CLAUDE.md §11)
 
 | Layer | Owns |
 |---|---|
 | `domains/*` services (deterministic Python) | permissions, ownership, eligibility, scoring arithmetic, quotas, validation, state transitions |
-| `agents/*` (LangGraph, Phase 1+) | proposals and explanations only, via typed Pydantic contracts |
+| `agents/*` (LangGraph) | orchestration only. `supervisor.dispatch` runs allow-listed tasks; the Learning/RAG summary and quiz graphs check first, generate, then drop unsupported output. Every run gets a redacted `agent_runs` row. Tracing is forced off (decision 0018) |
 | `providers/*` | every external call, behind the registry gate (approved, ₹0, privacy-passed, not killed) |
 | `workers/*` | parsing, chunking, embeddings, scheduled refresh (bounded, idempotent) |
-| PostgreSQL | durable domain records. LangGraph checkpoints are kept separate. |
+| PostgreSQL | durable domain records. No LangGraph checkpointer is used yet: graphs finish in one request (decision 0018). |
 
 ## Design system
 

@@ -25,6 +25,7 @@ class LedgerKind(StrEnum):
     CAREER_GOAL = "career_goal"
     PROFILE_FACT = "profile_fact"
     LEARNING_QUIZ = "learning_quiz"
+    PROVIDER_KEY = "provider_key"  # subject = the stored key row id (never the key)
 
 
 class DeletionLedger(UUIDPk, Base):

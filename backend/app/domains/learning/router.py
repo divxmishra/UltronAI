@@ -138,8 +138,8 @@ class AnswersIn(BaseModel):
 
 
 @learning_router.get("/ai")
-def ai_status(ctx: CurrentAuth) -> dict[str, Any]:
-    return study.ai_status()
+def ai_status(ctx: CurrentAuth, db: DbSession) -> dict[str, Any]:
+    return study.ai_status(db=db, user_id=ctx.user.id)
 
 
 @learning_router.post("/summaries")

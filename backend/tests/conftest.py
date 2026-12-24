@@ -20,6 +20,7 @@ _DB_READY = False
 # Tests never use a real AI key, even when the developer's .env has one. Environment
 # variables take precedence over .env in pydantic-settings.
 os.environ["ULTRON_GROQ_API_KEY"] = ""
+os.environ["ULTRON_SECRETS_KEY"] = ""
 os.environ["ULTRON_GOOGLE_CLIENT_ID"] = ""
 os.environ["ULTRON_GOOGLE_CLIENT_SECRET"] = ""
 get_settings.cache_clear()

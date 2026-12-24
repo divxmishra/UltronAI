@@ -9,7 +9,7 @@
 // version; the cache is the offline fallback. A new worker waits until the page asks it to take
 // over (the page shows "Update ready" and never interrupts an interview).
 
-const VERSION = "ultron-shell-v1";
+const VERSION = "ultron-shell-v2";
 const SHELL = [
   "/app/",
   "/manifest.webmanifest",

@@ -32,3 +32,4 @@ Thumbs.db
 
 # Production backups written by the compose "backup" service
 /backups/
+/deploy/.state/

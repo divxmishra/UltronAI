@@ -22,6 +22,8 @@
 | 0012 | `deletion_ledger` (identifiers only, no foreign keys), `export_requests`, `retention_settings`, `users.inactivity_notice_at` |
 | 0013 | `incidents` (service notices; no personal data), `notification_states` (preferences and dismissed ids only) |
 | 0014 | `learning_quizzes` (questions with their cited chunk, answers kept server-side), `learning_quiz_attempts` (answers, score, per-topic counts) |
+| 0015 | `user_provider_keys` (own AI keys: AES-256-GCM nonce + ciphertext bound to user and provider; one row per saved key) |
+| 0016 | `agent_runs` (graph, run id, status, nodes, latency, error category; no content, no foreign key) |
 
 Commands (from the repository root):
 

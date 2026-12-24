@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     # outside this machine, or no backup can be restored. Generate one with
     # `python -m app.ops.backup keygen`. Empty key = backups refuse to run.
     backup_key: SecretStr = SecretStr("")
+    # Encrypts users' own provider keys (BYOK, CLAUDE.md §12) at rest: 32 random bytes,
+    # URL-safe base64 (`python -m app.ops.backup keygen` prints a suitable value). Use a
+    # different value from ULTRON_BACKUP_KEY. Empty = BYOK is unavailable.
+    secrets_key: SecretStr = SecretStr("")
     backup_dir: Path = REPO_ROOT / "var" / "backups"
     # Run pg_dump/pg_restore inside this container (e.g. the compose `db` service) when the
     # PostgreSQL client tools are not installed on the host. Empty = use tools on PATH.

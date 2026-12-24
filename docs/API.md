@@ -115,6 +115,10 @@
 | POST | `/api/v1/notifications/dismiss` | session + CSRF | `{ids: [...]}` (max 50) |
 | PUT | `/api/v1/notifications/preferences` | session + CSRF | `{categories: {recovery|roadmap|profile|learning|security|system: bool}, browser, quiet_hours: {start, end} | null}` |
 
+| GET | `/api/v1/search?q=&scope=` | session | Own records + public role catalogue. `scope`: `all|career|interview|learning|progress|profile`. `q` 2–80 chars; 5 per kind, 25 total; `{results: [{kind, title, detail, href}], truncated}` |
+| GET | `/api/v1/account/provider-keys` | session | Own AI keys: `{available, providers: [{provider_id, features, has_key, added_at, last_used_at}]}`. Never the key |
+| PUT / DELETE | `/api/v1/account/provider-keys/{groq}` | session + CSRF + recent reauth | `{api_key, consent: true}` / remove. `503 byok_unavailable` when the server has no `ULTRON_SECRETS_KEY` |
+
 **Maintenance:** while a *whole service / maintenance* notice is open, every POST/PUT/PATCH/DELETE answers `503 maintenance` except sign-in/out, `/account/reauth` and admin routes; admins are not blocked.
 | GET / PUT / DELETE | `/api/v1/career/saved[/{job_id}]` | session (+CSRF) | Saved jobs; `{status: interested|applied|interviewing|rejected|offer}`, set manually |
 

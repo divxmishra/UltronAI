@@ -432,9 +432,11 @@ def test_ledger_kinds_cover_every_user_delete_route() -> None:
     from app.domains.profile import router as profile
     from app.domains.resume import router as resume
     from app.domains.roadmap import router as roadmap
+    from app.providers import byok  # the own-key DELETE route records its entry here
 
     src = "".join(
-        inspect.getsource(m) for m in (coaching, interview, learning, profile, resume, roadmap)
+        inspect.getsource(m)
+        for m in (coaching, interview, learning, profile, resume, roadmap, byok)
     )
     for kind in LedgerKind:
         if kind is LedgerKind.USER:

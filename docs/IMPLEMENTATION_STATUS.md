@@ -122,7 +122,7 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | Pinned dependencies | 0 | Implemented | `requirements*.txt` |
 | Required docs present and current | 0 | Implemented | `docs/*` |
 | Decision records with evidence and dates | 0 | Implemented | `docs/decisions/0001–0006` |
-| CI: lint, type, test, audit | 0 | Implemented (never run) | `.github/workflows/ci.yml` |
+| CI: lint, type, test, audit | 0 | Tested | `.github/workflows/ci.yml`, green on GitHub Actions |
 
 ### §2: Locked stack
 | Requirement | Ph | Status | Evidence |
@@ -132,20 +132,20 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 | SQLAlchemy + Alembic decision recorded | 0 | Tested | decision 0003; migration round-trip test |
 | PostgreSQL + pgvector (local) | 0 | Tested | `compose.dev.yml`; readiness test checks the `vector` extension |
 | HTML/CSS/ES modules, no framework, no build | 0 | Tested | `frontend/`; e2e |
-| LangGraph supervisor and specialists | 1 | Not started | |
-| LangChain where beneficial | 1 | Not started | |
-| DeepEval + deterministic tests | 1 | Not started | |
+| LangGraph supervisor and specialists | 1 | Tested | `app/agents/`: supervisor with an allow-list, Learning/RAG summary and quiz graphs, tracing forced off; decision 0018; `test_agents.py` |
+| LangChain where beneficial | 1 | Decided: not needed | Only `langchain-core` (a LangGraph dependency). Provider calls stay in our own adapters (§11 "centralise adapters") |
+| DeepEval + deterministic tests | 1 | Deterministic: Tested. DeepEval: Not used | DeepEval's metrics need an LLM judge; the only approved LLM has a 100/day free limit, and judging would spend it. Deterministic grounding checks (`study.support`) cover the AI output instead. Revisit with a second approved LLM |
 | Modular monolith | 0 | Implemented | `docs/ARCHITECTURE.md` |
 | Approved-provider registry, kill switch, no paid fallback | 0 | Tested | `providers/registry.py`, 15 tests |
-| Provider research with evidence | 0 | In progress | decision 0005 (no approvals yet) |
+| Provider research with evidence | 0 | Tested | decisions 0005, 0011, 0016 (GroqCloud approved for LLM), 0017 |
 
 ### §3: Navigation and structure
 | Requirement | Ph | Status |
 |---|---|---|
 | Exactly five primary destinations (sidebar on desktop, bottom bar on mobile) | 1 | Tested (e2e: desktop sidebar, 360 px bottom bar, 44 px targets) |
-| Profile and Settings in the account area; Admin separate and hidden | 1/4 | Settings: Tested (e2e). Admin: Not started |
+| Profile and Settings in the account area; Admin separate and hidden | 1/4 | Tested (e2e): account menu; Admin link only for admins, every admin API permission-checked (`test_admin.py`, `test_app_admin.py`) |
 | Dashboard: next action, goal, matches, interviews, learning, approvals, honest empty states | 1 | Tested (e2e): next action from real profile state, primary-goal fit; interviews/learning pending |
-| Global and contextual permission-aware search | 1–5 | Not started |
+| Global and contextual permission-aware search | 1–5 | Tested: `GET /search` (own records + public role catalogue, scopes, bounded); top-bar dialog defaults to the current area (`test_search.py`, `e2e/test_app_search.py`) |
 
 ### §4: UI/UX and accessibility
 | Requirement | Ph | Status | Evidence |
@@ -362,12 +362,12 @@ Not live: summaries and quizzes stay "Not available yet" until an LLM provider i
 ### §11–13: Agents, providers, email
 | Requirement | Ph | Status |
 |---|---|---|
-| Supervisor and 8 specialist graphs with typed contracts | 1–4 | Not started |
-| Durable checkpoints with ownership, minimised content | 1 | Not started |
+| Supervisor and 8 specialist graphs with typed contracts | 1–4 | Partial: supervisor + Learning/RAG graphs (typed state). The other specialists have no AI step yet and stay deterministic services (decision 0018) |
+| Durable checkpoints with ownership, minimised content | 1 | Not used yet: both graphs finish in one request; resumable work is in Postgres (interview state machine, job queue). Revisit trigger in 0018 |
 | Central quota controller, circuit breakers, bounded retries | 1 | Tested (guard; no AI provider approved yet, so nothing is called) |
-| Observability (run ID, latency, provider, error category; redacted) | 1 | Partial: provider calls record provider, feature, outcome, error category, latency (no content). Graph run IDs come with the first graph |
+| Observability (run ID, latency, provider, error category; redacted) | 1 | Tested: `provider_usage` per call and `agent_runs` per graph run (run id, nodes, status, latency, error category; no content) |
 | LLM adapter (`app/providers/llm.py`): JSON-only output validated by Pydantic, no tools, every call through the guard; Groq transport (stdlib HTTP, generic user agent) | 3 | **Live** for Learning Hub only: Groq approved for LLM 2026-12-23 (decision 0016), `openai/gpt-oss-120b`, quotas 9/min, 90/day, 25/user/day. Benchmarked on non-sensitive EN/HI/Hinglish text. Tests never call the real API (blank key and a network block in conftest) |
-| Optional BYOK, encrypted at rest | 5 | Not started |
+| Optional BYOK, encrypted at rest | 5 | Tested: AES-256-GCM under `ULTRON_SECRETS_KEY`, owner-bound, write-only, reauth + consent, same provider policy, separate quota, ledgered deletion (`test_byok.py`, `e2e/test_app_byok.py`) |
 | Email adapter; Mailpit locally; idempotent with bounded retries | 1 | Tested |
 
 ### §14: Code execution
