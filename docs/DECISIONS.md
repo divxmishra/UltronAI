@@ -23,6 +23,7 @@ dates, the decision, limitations and a revisit trigger.
 | [0016](decisions/0016-groq-llm-approval.md) | GroqCloud approved for LLM only (gpt-oss-120b, Zero Data Retention on, US region disclosed), quotas under the free limits, answers must be stated in the cited passage | Accepted 2026-12-23 |
 | [0017](decisions/0017-google-sign-in.md) | Google sign-in via OIDC code flow with PKCE, state and nonce; claims validated, with no signature fetch (token comes straight from Google over TLS); safe account linking; Google reauth for accounts without a password | Accepted 2026-12-24; verified with a real account |
 | [0018](decisions/0018-langgraph-search-byok.md) | LangGraph supervisor + Learning/RAG specialist graphs (tracing forced off, no checkpointer until a workflow must pause), owner-only global search, optional encrypted own AI keys under the same provider policy | Accepted 2026-12-24 |
+| [0019](decisions/0019-gmail-smtp-email.md) | Production email via Gmail SMTP with an app password (developer's own account), From = that address, ~500/day | Accepted 2026-12-24 |
 
 ## Open verification tasks (CLAUDE.md §25)
 

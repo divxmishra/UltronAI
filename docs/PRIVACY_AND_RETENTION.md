@@ -75,6 +75,9 @@ We do not claim complete erasure while a retained backup may still hold a copy.
   - Retention: organisation-wide Zero Data Retention is on (inputs and outputs are not logged).
   - Recorded locally: one usage row per call (feature, outcome, latency). No content.
   - Still open: legal review of the India → US transfer, part of the release gate.
+- **Email (decision 0019).** Verification and reset emails are sent through Gmail (Google)
+  from ULTRON's own Gmail account. Google receives the recipient address and the message (a
+  link or short notice) only. Copies stay in that account's Sent folder under Google's terms.
 - **Google sign-in (decision 0017).** Only when the user chooses it. We ask Google for
   `openid email profile` and keep the Google account id, the email and the display name.
   Nothing from ULTRON is sent to Google beyond the sign-in request. Google's own privacy
