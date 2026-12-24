@@ -55,7 +55,7 @@ def test_feedback_and_admin_restriction(browser: Browser, base_url: str, mailpit
 
     admin.get_by_role("link", name="Users").click()
     admin.get_by_label("Email contains").fill(user_email)
-    admin.get_by_role("button", name="Search").click()
+    admin.get_by_role("button", name="Search", exact=True).click()
     admin.get_by_role("button", name=f"Open {user_email}").click()
     admin.get_by_label("Reason").fill("Spam reports")
     admin.get_by_role("button", name="Restrict temporarily").click()

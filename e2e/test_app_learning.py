@@ -53,7 +53,7 @@ def test_upload_search_cite_delete(
     expect(study.get_by_role("button", name="Create quiz")).to_have_count(0)
 
     page.get_by_label("Your question").fill("What does a subnet mask divide?")
-    page.get_by_role("button", name="Search").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     result = page.locator(".lh-result").first
     expect(result.locator("mark").first).to_be_visible()
     expect(result.locator(".lh-result__cite")).to_contain_text("networking")
@@ -61,7 +61,7 @@ def test_upload_search_cite_delete(
     expect(page.locator(".lh-chunk--cited")).to_contain_text("subnet mask")
 
     page.get_by_label("Your question").fill("Who won the cricket world cup?")
-    page.get_by_role("button", name="Search").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     expect(page.locator("#main").get_by_text("No grounded answer.")).to_be_visible()
     expect(page.locator(".iv-history__item")).to_have_count(0)  # history refreshes on reload
     page.reload()
@@ -94,7 +94,7 @@ def test_learning_accessibility(
         failures.append(f"empty: {r.generate_report()}")
     _upload_ready(page, base_url, tmp_path)
     page.get_by_label("Your question").fill("subnet mask")
-    page.get_by_role("button", name="Search").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     page.locator(".lh-result").first.get_by_text(re.compile("^Open in")).click()
     expect(page.locator(".lh-chunk--cited")).to_be_visible()
     r = axe.run(page, options=opts)
@@ -115,7 +115,7 @@ def test_learning_screenshots(
         page = _signed_in(c, base_url, mailpit)
         _upload_ready(page, base_url, tmp_path)
         page.get_by_label("Your question").fill("What does a subnet mask divide?")
-        page.get_by_role("button", name="Search").click()
+        page.get_by_role("button", name="Search", exact=True).click()
         expect(page.locator(".lh-result").first).to_be_visible()
         assert (
             page.evaluate(
