@@ -161,7 +161,7 @@ def run_export(db: Session, job: jobs.BackgroundJob) -> None:
         req.error_category = type(exc).__name__[:64]
         db.commit()
         raise jobs.PermanentError("export_failed") from exc
-    key = get_storage(settings.storage_dir).put("exports", data)
+    key = get_storage(settings.storage_dir, settings).put("exports", data)
     req.storage_key = key
     req.size_bytes = len(data)
     req.status = ExportStatus.READY
@@ -208,7 +208,7 @@ def purge_user(db: Session, settings: Settings, user_id: uuid.UUID) -> bool:
     db.execute(update(ProviderUsage).where(ProviderUsage.user_id == user_id).values(user_id=None))
     db.execute(delete(User).where(User.id == user_id))
     db.commit()
-    storage = get_storage(settings.storage_dir)
+    storage = get_storage(settings.storage_dir, settings)
     for key in keys:
         try:
             storage.delete(key)
@@ -234,7 +234,7 @@ def _expire_exports(db: Session, settings: Settings, at: datetime) -> int:
             ExportRequest.status == ExportStatus.READY, ExportRequest.expires_at < at
         )
     ).all()
-    storage = get_storage(settings.storage_dir)
+    storage = get_storage(settings.storage_dir, settings)
     for r in rows:
         if r.storage_key:
             storage.delete(r.storage_key)
@@ -374,23 +374,14 @@ def sweep_orphans(db: Session, settings: Settings, at: datetime) -> int:
     """Delete stored files that no record points to (e.g. a crash between commit and file
     deletion). Only files older than a day are touched, so in-flight uploads are safe."""
     root: Path = settings.storage_dir.resolve()
-    if not root.exists():
+    if settings.storage_backend == "local" and not root.exists():
         return 0
     referenced = _referenced_keys(db)
-    storage = get_storage(root)
+    storage = get_storage(root, settings)
     removed = 0
     for ns in ("resumes", "documents", "exports"):
-        base = root / ns
-        if not base.is_dir():
-            continue
-        for path in base.glob("*/*"):
-            if not path.is_file() or path.suffix:
-                continue
-            key = f"{ns}/{path.parent.name}/{path.name}"
-            if key in referenced:
-                continue
-            modified = datetime.fromtimestamp(path.stat().st_mtime, UTC)
-            if at - modified < ORPHAN_GRACE:
+        for key, modified in list(storage.iter_keys(ns)):
+            if key in referenced or at - modified < ORPHAN_GRACE:
                 continue
             storage.delete(key)
             removed += 1

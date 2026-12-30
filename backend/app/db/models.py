@@ -2,6 +2,7 @@
 
 from app.agents import runs as agent_models
 from app.core import jobs as job_models
+from app.core import storage as storage_models
 from app.domains.admin import models as admin_models
 from app.domains.auth import models as auth_models
 from app.domains.career import models as career_models
@@ -34,4 +35,5 @@ __all__ = [
     "provider_models",
     "resume_models",
     "roadmap_models",
+    "storage_models",
 ]

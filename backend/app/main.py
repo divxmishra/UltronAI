@@ -7,11 +7,15 @@ Run locally (from the repository root):
 from __future__ import annotations
 
 import mimetypes
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import Receive, Scope, Send
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
@@ -31,11 +35,47 @@ for _type, _ext in (
     mimetypes.add_type(_type, _ext)
 
 
+LIVENESS_PATH = "/api/v1/health/live"
+
+
+class HostCheckMiddleware(TrustedHostMiddleware):
+    """Trusted-host check, except for the liveness probe: a hosting platform's health checker
+    may not send the public host name, and that endpoint returns only {"status": "ok"}."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope.get("path") == LIVENESS_PATH:
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # One free web service and no separate worker (decision 0020): run the job loop on
+        # a thread in this process. Off by default; the VM layout runs a worker container.
+        # Prepare the timing-equalisation hash off the startup path (it costs seconds on a
+        # small CPU), so the first failed login is not measurably slower than later ones.
+        from app.domains.auth.security import _dummy_hash
+
+        threading.Thread(target=_dummy_hash, name="ultron-warm-hash", daemon=True).start()
+        worker = None
+        if settings.embedded_worker:
+            from app.worker import EmbeddedWorker
+
+            worker = EmbeddedWorker()
+            worker.start()
+        try:
+            yield
+        finally:
+            if worker is not None:
+                worker.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="ULTRON AI API",
         version="0.0.1",
         # Interactive docs only outside production; the schema stays reviewable in docs/API.md.
@@ -61,7 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # The last middleware added runs first: request context + security headers wrap everything,
     # including host-check rejections.
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(HostCheckMiddleware, allowed_hosts=settings.allowed_hosts)
     app.add_middleware(RequestContextMiddleware, enable_hsts=settings.is_production)
     return app
 

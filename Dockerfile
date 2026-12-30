@@ -22,6 +22,9 @@ RUN pip install --no-deps -r requirements.txt
 
 COPY backend ./backend
 COPY frontend ./frontend
+# Bytecode is compiled once here: at run time the source is read-only and
+# PYTHONDONTWRITEBYTECODE is set, so it would otherwise be recompiled on every start.
+RUN python -m compileall -q backend
 
 # Writable data lives only under /app/var (a volume in compose).
 RUN mkdir -p /app/var && chown ultron:ultron /app/var
@@ -56,3 +59,7 @@ HEALTHCHECK NONE
 WORKDIR /app/backend
 ENTRYPOINT ["python", "-m", "app.ops.backup"]
 CMD ["--help"]
+
+# Default (last) stage = the app image. Hosts that build a Dockerfile without choosing a
+# target, such as Render (render.yaml, decision 0020), get the API image, not the backup one.
+FROM app AS web

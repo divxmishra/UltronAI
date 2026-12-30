@@ -75,9 +75,16 @@ We do not claim complete erasure while a retained backup may still hold a copy.
   - Retention: organisation-wide Zero Data Retention is on (inputs and outputs are not logged).
   - Recorded locally: one usage row per call (feature, outcome, latency). No content.
   - Still open: legal review of the India → US transfer, part of the release gate.
-- **Email (decision 0019).** Verification and reset emails are sent through Gmail (Google)
-  from ULTRON's own Gmail account. Google receives the recipient address and the message (a
-  link or short notice) only. Copies stay in that account's Sent folder under Google's terms.
+- **Hosting (decision 0020).** The app runs on Render (web service, Singapore) and the
+  database on Neon (PostgreSQL, AWS Singapore). Together they hold all account data,
+  including uploaded files, which are stored in the database. Both are processors under their
+  own terms. Render's disk is temporary, so nothing is kept outside the database.
+- **Email.**
+  - On Render (decision 0020) email would go through Brevo's HTTPS API: the recipient
+    address and the message (a link or short notice) only, hosted in the EU. **Not approved
+    yet.** Until it is, no email is sent from the hosted app.
+  - On a VM (decision 0019) Gmail SMTP from ULTRON's own Gmail account is approved. Copies
+    stay in that account's Sent folder under Google's terms.
 - **Google sign-in (decision 0017).** Only when the user chooses it. We ask Google for
   `openid email profile` and keep the Google account id, the email and the display name.
   Nothing from ULTRON is sent to Google beyond the sign-in request. Google's own privacy

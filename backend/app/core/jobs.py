@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import socket
+import threading
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -27,6 +28,11 @@ log = get_logger(__name__)
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 STALE_AFTER = timedelta(minutes=10)
+
+# Set whenever this process queues a job, so an in-process worker (app.worker, embedded
+# mode) can pick it up at once instead of polling the database. Separate worker processes
+# never see it and keep polling as before.
+wakeup = threading.Event()
 BACKOFF_BASE_SECONDS = 5
 
 
@@ -110,6 +116,7 @@ def enqueue(
     )
     db.add(job)
     db.flush()
+    wakeup.set()
     return job
 
 

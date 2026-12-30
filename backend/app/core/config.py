@@ -9,7 +9,7 @@ from __future__ import annotations
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -66,9 +66,17 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = SecretStr("")
     smtp_starttls: bool = False
     email_from: str = "ULTRON AI <no-reply@ultron.local>"
+    # Which approved email provider sends mail (app.providers.catalog). The local capture is
+    # refused in production; Render free blocks SMTP ports, so it uses Brevo's HTTPS API.
+    email_provider: Literal["smtp-local-capture", "gmail-smtp", "brevo"] = "smtp-local-capture"
+    brevo_api_key: SecretStr = SecretStr("")
 
     # Private file storage (resumes, learning documents). Never under the web root.
     storage_dir: Path = REPO_ROOT / "var" / "storage"
+    # "database" keeps file bytes in PostgreSQL, for hosts whose disk is wiped on restart
+    # (decision 0020). The cap keeps a small free database from filling up.
+    storage_backend: Literal["local", "database"] = "local"
+    storage_db_max_bytes: int = Field(default=600 * 1024 * 1024, ge=1024 * 1024)
     max_resume_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
     max_document_bytes: int = Field(default=20 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
 
@@ -101,6 +109,10 @@ class Settings(BaseSettings):
     interview_interrupt_after_seconds: int = Field(default=60, ge=20, le=600)
     interview_idle_expiry_hours: int = Field(default=48, ge=1, le=24 * 30)
 
+    # Run the background worker as a thread inside the API process, for hosts that offer one
+    # free web service and no separate worker (decision 0020). Off by default.
+    embedded_worker: bool = False
+
     # Provider controls (see app.providers.registry).
     provider_kill_switch: Annotated[list[str], NoDecode] = Field(default_factory=list)
     groq_api_key: SecretStr = SecretStr("")
@@ -125,6 +137,18 @@ class Settings(BaseSettings):
     @classmethod
     def _csv(cls, value: object) -> object:
         return _split_csv(value)
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _psycopg_url(cls, value: object) -> object:
+        # Hosted databases (e.g. Neon) hand out postgres:// or postgresql:// URLs; this app
+        # uses the psycopg 3 driver, so name it explicitly.
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if isinstance(raw, str):
+            for prefix in ("postgres://", "postgresql://"):
+                if raw.startswith(prefix):
+                    return "postgresql+psycopg://" + raw[len(prefix) :]
+        return value
 
     @field_validator("log_level")
     @classmethod

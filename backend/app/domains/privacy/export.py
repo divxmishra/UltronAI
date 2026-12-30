@@ -229,7 +229,7 @@ def build(db: Session, settings: Settings, user_id: uuid.UUID) -> bytes:
                 }
             zf.writestr(f"{area}.json", json.dumps(payload, ensure_ascii=False, indent=2))
 
-        storage = get_storage(settings.storage_dir)
+        storage = get_storage(settings.storage_dir, settings)
         files: list[dict[str, Any]] = []
         versions = db.scalars(
             select(ResumeVersion).where(

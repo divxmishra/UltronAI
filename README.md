@@ -4,10 +4,12 @@ An AI-powered career, learning and interview-practice platform for students, job
 working professionals in India. It runs at ₹0: no paid service is used, and no paid fallback
 exists.
 
-> **Status:** feature-complete for local and private use, and **not publicly deployed**. Public
-> deployment waits for the Phase 6 release gate (hosting account, domain, email provider,
-> device checks and the developer's explicit approval). See
-> [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+> **Status:**
+> - Feature-complete for local and private use.
+> - Hosting chosen: Render free web service + Neon free PostgreSQL in Singapore
+>   ([decision 0020](docs/decisions/0020-render-neon-hosting.md)).
+> - Not deployed yet. The developer creates the accounts. See
+>   [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 - Engineering rules (authoritative): [CLAUDE.md](CLAUDE.md)
 - Product reference: [ULTRON_AI_Explained.md](ULTRON_AI_Explained.md)
@@ -101,7 +103,17 @@ $env:ULTRON_E2E_CHANNEL="chromium"; .venv\Scripts\python -m pytest e2e   # brows
 Tests never use real keys: they blank them and block network calls to providers. CI (GitHub
 Actions) runs all of the above on every push.
 
-## Production layout (rehearsed locally, not deployed)
+## Hosting on Render + Neon
+
+[`render.yaml`](render.yaml) defines one free Render web service built from the
+`Dockerfile`. It runs `python -m app.ops.serve`: migrations, then the API with the background
+worker inside it. Uploaded files are stored in the Neon database, because Render's disk is
+wiped on every restart.
+
+The free plan sleeps after 15 minutes without visits, and waking it takes a while. Measured
+times and the setup steps are in [docs/OPERATIONS.md](docs/OPERATIONS.md), "Render + Neon".
+
+## VM production layout (rehearsed locally, kept for later)
 
 `Dockerfile`, `compose.prod.yml` and `deploy/Caddyfile` describe a single-VM stack:
 - Caddy for automatic HTTPS.

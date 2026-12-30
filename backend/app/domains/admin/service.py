@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.jobs import BackgroundJob, JobState
+from app.core.storage import get_storage
 from app.domains.admin.models import (
     AdminAuditEvent,
     AdminGrant,
@@ -436,17 +437,6 @@ def _queue(db: Session) -> dict[str, int]:
     return out
 
 
-def _dir_bytes(path: os.PathLike[str] | str) -> int:
-    total = 0
-    for root, _dirs, files in os.walk(path):
-        for f in files:
-            try:
-                total += os.path.getsize(os.path.join(root, f))
-            except OSError:
-                continue
-    return total
-
-
 def _memory() -> dict[str, int] | None:
     """Linux only (/proc). Elsewhere memory is reported as not measured, not guessed."""
     try:
@@ -485,7 +475,10 @@ def system(db: Session, settings: Settings) -> dict[str, Any]:
             }
             for j in dead
         ],
-        "storage": {"bytes": _dir_bytes(storage) if storage.exists() else 0},
+        "storage": {
+            "backend": settings.storage_backend,
+            "bytes": get_storage(storage, settings).total_bytes(),
+        },
         "disk": {"total_bytes": disk.total, "free_bytes": disk.free},
         "memory": _memory(),
         "load_average": list(load) if load else None,

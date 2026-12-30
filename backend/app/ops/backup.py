@@ -84,15 +84,28 @@ def _plain_url(url: URL) -> str:
     return url.render_as_string(hide_password=False)
 
 
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
 def _pg(
     settings: Settings, url: URL, tool: str, args: list[str]
 ) -> tuple[list[str], dict[str, str]]:
     """Command and environment for a PostgreSQL client tool, on the host or in a container.
     The password travels in PGPASSWORD (never on a command line)."""
     env = {**os.environ, "PGPASSWORD": url.password or ""}
+    passed = ["-e", "PGPASSWORD"]
+    sslmode = url.query.get("sslmode")
+    if isinstance(sslmode, str) and sslmode:
+        env["PGSSLMODE"] = sslmode  # hosted databases (e.g. Neon) require TLS
+        passed += ["-e", "PGSSLMODE"]
     if settings.backup_pg_container:
-        cmd = ["docker", "exec", "-i", "-e", "PGPASSWORD", settings.backup_pg_container, tool]
-        cmd += ["-h", "localhost", "-p", "5432"]
+        cmd = ["docker", "exec", "-i", *passed, settings.backup_pg_container, tool]
+        if (url.host or "localhost") in _LOCAL_HOSTS:
+            # A database published on this machine is the container's own server.
+            cmd += ["-h", "localhost", "-p", "5432"]
+        else:
+            # A remote database: the container only lends its client tools.
+            cmd += ["-h", str(url.host), "-p", str(url.port or 5432)]
     else:
         if shutil.which(tool) is None:
             raise BackupError(
@@ -191,7 +204,9 @@ def create(settings: Settings, out_dir: Path | None = None) -> dict[str, Any]:
         facts = _db_facts(_plain_url(url))
 
         files: list[dict[str, Any]] = []
-        for key_name, path in _storage_files(settings.storage_dir.resolve()):
+        # With the database storage backend the file bytes are rows in db.dump already.
+        local = settings.storage_backend == "local"
+        for key_name, path in _storage_files(settings.storage_dir.resolve()) if local else ():
             files.append({"key": key_name, "sha256": _sha256(path), "bytes": path.stat().st_size})
         ledger_src = settings.ledger_path
         ledger_entry = None
@@ -208,6 +223,7 @@ def create(settings: Settings, out_dir: Path | None = None) -> dict[str, Any]:
             "database": {"file": "db.dump", "sha256": _sha256(dump), "bytes": dump.stat().st_size},
             "ledger": ledger_entry,
             "files": files,
+            "storage_backend": settings.storage_backend,
             "row_counts": facts["row_counts"],
         }
         (tmp / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -379,9 +395,10 @@ def restore(
                 )
                 for k in c.execute(text(q)).scalars()
             ]
+            in_db = set(c.execute(text("SELECT key FROM stored_files")).scalars())
     finally:
         engine.dispose()
-    missing = [k for k in keys if not (target_storage / k).is_file()]
+    missing = [k for k in keys if k not in in_db and not (target_storage / k).is_file()]
     steps["file_references"] = {"checked": len(keys), "missing": len(missing)}
     audit = _child(
         {"ULTRON_DATABASE_URL": target_url}, ["-m", "app.domains.admin.cli", "verify-audit"]

@@ -1,0 +1,54 @@
+# Render Blueprint — ULTRON AI on a free web service + Neon free PostgreSQL (decision 0020).
+# Runbook: docs/OPERATIONS.md, "Render + Neon". Secrets marked `sync: false` are typed into
+# the Render dashboard when the Blueprint is created; they never live in this repository.
+#
+# Free-plan limits (checked 2026-12-29): 512 MB RAM, sleeps after 15 minutes without
+# requests (about a minute to wake), local disk wiped on every restart/deploy, outbound SMTP
+# blocked. Hence: files in the database, the worker inside the web process, email over
+# Brevo's HTTPS API. Not high availability.
+services:
+  - type: web
+    name: ultron-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python -m app.ops.serve
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: PYTHONPATH
+        value: /app/backend
+      - key: ULTRON_ENVIRONMENT
+        value: production
+      - key: ULTRON_STORAGE_BACKEND
+        value: database
+      - key: ULTRON_EMBEDDED_WORKER
+        value: "true"
+      - key: ULTRON_EMAIL_PROVIDER
+        value: brevo
+      # Keeps uploads small enough for 512 MB RAM and a 1 GB database.
+      - key: ULTRON_MAX_DOCUMENT_BYTES
+        value: "10485760"
+      - key: ULTRON_STORAGE_DB_MAX_BYTES
+        value: "629145600"
+      - key: ULTRON_SECRET_KEY
+        generateValue: true
+      # Neon connection string (direct, not "-pooler"), e.g. postgresql://…/neondb?sslmode=require
+      - key: ULTRON_DATABASE_URL
+        sync: false
+      # 32 random bytes, URL-safe base64: `python -m app.ops.backup keygen` on your laptop.
+      - key: ULTRON_SECRETS_KEY
+        sync: false
+      - key: ULTRON_EMAIL_FROM
+        sync: false
+      - key: ULTRON_BREVO_API_KEY
+        sync: false
+      - key: ULTRON_GROQ_API_KEY
+        sync: false
+      - key: ULTRON_GOOGLE_CLIENT_ID
+        sync: false
+      - key: ULTRON_GOOGLE_CLIENT_SECRET
+        sync: false

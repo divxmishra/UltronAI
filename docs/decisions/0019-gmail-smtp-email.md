@@ -3,10 +3,17 @@
 - **Status:** Accepted by the developer 2026-12-24 (chosen over Brevo free)
 - **Spec:** CLAUDE.md §13, §16
 
+> **Update 2026-12-29 (decision 0020):** the app is now hosted on Render's free plan, which
+> blocks outbound SMTP ports, so this route cannot be used there. It still applies to a VM
+> deployment (`compose.prod.yml`). Correction: the original text said no code change was
+> needed. In fact the SMTP adapter was tied to the development-only Mailpit entry, which the
+> registry refuses in production. A `gmail-smtp` registry entry and the
+> `ULTRON_EMAIL_PROVIDER=gmail-smtp` setting were added on 2026-12-29.
+
 ## Decision
 
-Verification and password-reset emails go through `smtp.gmail.com:587` (STARTTLS). The
-existing SMTP adapter is used; no code changes were needed.
+Verification and password-reset emails go through `smtp.gmail.com:587` (STARTTLS), using
+the SMTP adapter with `ULTRON_EMAIL_PROVIDER=gmail-smtp`.
 - The account is a Google account the developer controls. A separate account just for ULTRON
   is recommended.
 - It authenticates with a 16-character app password, which requires 2-Step Verification on

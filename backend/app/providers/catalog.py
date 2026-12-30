@@ -1,8 +1,9 @@
 """Provider catalogue — the reviewed state of every external integration.
 
 Changing a status to APPROVED requires a dated decision record in docs/decisions/ and the
-developer's approval. GroqCloud is approved for text (LLM) only (decision 0016); every other
-external provider is still a candidate, rejected or unverified.
+developer's approval. GroqCloud is approved for text (LLM) only (decision 0016) and Gmail
+SMTP for email (decision 0019); every other external provider is still a candidate, rejected
+or unverified.
 """
 
 from __future__ import annotations
@@ -32,6 +33,47 @@ CATALOG: tuple[ProviderEntry, ...] = (
         runs_locally=True,
         production_allowed=False,
         notes="Captures mail locally for development and tests. Never delivers to real inboxes.",
+    ),
+    ProviderEntry(
+        id="gmail-smtp",
+        name="Gmail SMTP (developer's Google account, app password)",
+        capabilities=frozenset({Capability.EMAIL}),
+        status=Status.APPROVED,
+        cost=Cost.FREE,
+        privacy=PrivacyReview(
+            trains_on_inputs=False,
+            default_retention="sent messages stay in the sending account's Sent folder under "
+            "Google's terms; only the recipient address and the message are sent",
+            processing_region="Google (global)",
+            passed=True,
+        ),
+        decision_record="docs/decisions/0019-gmail-smtp-email.md",
+        evidence_date=date(2026, 12, 24),
+        credential_setting="smtp_password",
+        notes="Approved by the developer on 2026-12-24 for a VM deployment. Not usable on "
+        "Render free web services, which block outbound SMTP ports (decision 0020).",
+    ),
+    ProviderEntry(
+        id="brevo",
+        name="Brevo transactional email (HTTPS API)",
+        capabilities=frozenset({Capability.EMAIL}),
+        # Candidate until the developer approves sending recipients' addresses to Brevo.
+        status=Status.CANDIDATE,
+        cost=Cost.FREE,
+        # Brevo's DPA limits processing to the customer's instructions but does not say
+        # anything explicit about model training, so the review is not marked passed yet.
+        privacy=PrivacyReview(
+            trains_on_inputs=None,
+            default_retention="Brevo keeps transactional logs (recipient, subject, events) "
+            "under its terms; message bodies hold only a one-time link or a short notice",
+            processing_region="European Union (OVH France/Germany, Google Cloud Belgium)",
+            passed=False,
+        ),
+        decision_record="docs/decisions/0020-render-neon-hosting.md",
+        evidence_date=date(2026, 12, 29),
+        credential_setting="brevo_api_key",
+        notes="Free plan: 300 emails/day, no card (Brevo's pricing pages, 2026-12-29). A "
+        "gmail.com sender is replaced by a Brevo address, so mail may say it is from Brevo.",
     ),
     ProviderEntry(
         id="browser-on-device-speech",

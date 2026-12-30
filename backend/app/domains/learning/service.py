@@ -158,7 +158,7 @@ def upload(
     clean_title = (
         " ".join((title or "").split())[:200] or fname.rsplit(".", 1)[0][:200] or "Document"
     )
-    key = get_storage(settings.storage_dir).put("documents", data)
+    key = get_storage(settings.storage_dir, settings).put("documents", data)
     doc = LearningDocument(
         user_id=user_id,
         title=clean_title,

@@ -1,4 +1,4 @@
-"""SMTP email adapter. The only code that talks to a mail server."""
+"""SMTP email adapter (local capture or Gmail), plus the shared email types."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from typing import Protocol
 from app.core.config import Settings, get_settings
 from app.providers.registry import Capability, default_registry
 
-# Provider ID used for SMTP in this environment. Production will register a verified provider
-# (decision 0007) — until then, production email is unavailable by design.
+# Local capture for development and tests; refused in production by the registry.
 SMTP_PROVIDER_ID = "smtp-local-capture"
+SMTP_PROVIDERS = frozenset({"smtp-local-capture", "gmail-smtp"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,9 +39,10 @@ class SmtpSender:
         self.settings = settings or get_settings()
 
     def send(self, message: OutgoingEmail) -> None:
-        # Raises ProviderUnavailableError when not approved/allowed/killed.
-        default_registry().require_usable(SMTP_PROVIDER_ID, Capability.EMAIL)
         s = self.settings
+        provider = s.email_provider if s.email_provider in SMTP_PROVIDERS else SMTP_PROVIDER_ID
+        # Raises ProviderUnavailableError when not approved/allowed/killed.
+        default_registry().require_usable(provider, Capability.EMAIL)
         msg = EmailMessage()
         msg["From"] = s.email_from
         msg["To"] = message.to
@@ -60,3 +61,13 @@ class SmtpSender:
             raise EmailSendError("smtp_auth_failed", retryable=False) from exc
         except (smtplib.SMTPException, OSError) as exc:
             raise EmailSendError("smtp_unreachable", retryable=True) from exc
+
+
+def default_sender() -> EmailSender:
+    """The sender for the configured provider (ULTRON_EMAIL_PROVIDER)."""
+    settings = get_settings()
+    if settings.email_provider == "brevo":
+        from app.providers.email_brevo import BrevoSender
+
+        return BrevoSender(settings)
+    return SmtpSender(settings)

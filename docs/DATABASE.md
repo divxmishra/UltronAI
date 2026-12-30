@@ -24,6 +24,7 @@
 | 0014 | `learning_quizzes` (questions with their cited chunk, answers kept server-side), `learning_quiz_attempts` (answers, score, per-topic counts) |
 | 0015 | `user_provider_keys` (own AI keys: AES-256-GCM nonce + ciphertext bound to user and provider; one row per saved key) |
 | 0016 | `agent_runs` (graph, run id, status, nodes, latency, error category; no content, no foreign key) |
+| 0017 | `stored_files` (key, namespace, size, bytes, created_at). Used only with `ULTRON_STORAGE_BACKEND=database`, the Render setup in decision 0020. The same opaque keys as on disk, with no file names or owner. Ownership stays on the referencing rows |
 
 Commands (from the repository root):
 

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.logging import get_logger
 from app.domains.email.models import DeliveryStatus, EmailDelivery
-from app.providers.email_smtp import EmailSender, EmailSendError, OutgoingEmail, SmtpSender
+from app.providers.email_smtp import EmailSender, EmailSendError, OutgoingEmail, default_sender
 from app.providers.registry import ProviderUnavailableError
 
 log = get_logger(__name__)
@@ -32,7 +32,7 @@ class PendingEmail:
     message: OutgoingEmail
 
 
-_sender_factory: Callable[[], EmailSender] = SmtpSender
+_sender_factory: Callable[[], EmailSender] = default_sender
 
 
 def set_sender_factory(factory: Callable[[], EmailSender]) -> None:
@@ -42,7 +42,7 @@ def set_sender_factory(factory: Callable[[], EmailSender]) -> None:
 
 
 def reset_sender_factory() -> None:
-    set_sender_factory(SmtpSender)
+    set_sender_factory(default_sender)
 
 
 def enqueue(

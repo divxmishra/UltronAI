@@ -81,7 +81,7 @@ def upload(
     )
     if (latest or 0) >= MAX_VERSIONS:
         raise AppError(409, "limit_reached", f"A resume can have up to {MAX_VERSIONS} versions.")
-    storage = get_storage(settings.storage_dir)
+    storage = get_storage(settings.storage_dir, settings)
     key = storage.put("resumes", data)
     version = ResumeVersion(
         resume_id=resume.id,
@@ -165,7 +165,7 @@ def read_file(
     v = get_version(db, user_id, version_id)
     if not v.storage_key:
         raise AppError(404, "not_found", "The file is no longer stored.")
-    return v, get_storage(settings.storage_dir).get(v.storage_key)
+    return v, get_storage(settings.storage_dir, settings).get(v.storage_key)
 
 
 def rename(db: Session, user_id: uuid.UUID, resume_id: uuid.UUID, title: str) -> Resume:
@@ -230,7 +230,7 @@ def delete_resume(
                 row.source_ref = None
                 row.source_excerpt = None
                 kept += 1
-    storage = get_storage(settings.storage_dir)
+    storage = get_storage(settings.storage_dir, settings)
     for v in versions:
         if v.storage_key:
             storage.delete(v.storage_key)

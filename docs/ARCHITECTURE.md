@@ -2,7 +2,9 @@
 
 A modular monolith: one FastAPI application serves the versioned API, WebSockets (Phase 2) and
 the static frontend. Background workers (Phase 1/3) are separate processes running the same
-codebase. See ULTRON_AI_Explained.md §4 for the full target picture.
+codebase. On hosts with one free web service (Render, decision 0020), the same worker loop
+runs as a thread inside the API process (`ULTRON_EMBEDDED_WORKER=true`), and file bytes live
+in PostgreSQL (`ULTRON_STORAGE_BACKEND=database`). See ULTRON_AI_Explained.md §4 for the full target picture.
 
 ## Repository layout
 

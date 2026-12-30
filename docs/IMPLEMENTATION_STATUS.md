@@ -11,11 +11,47 @@ A requirement is "Verified" only with recorded evidence. Section numbers refer t
 "Ph" is the phase that delivers the requirement.
 
 **Current phase:** Phase 2, voice interview (Phase 1 items blocked on the developer are listed below). Phase 0 was approved on 2026-12-16.
-**Public deployment:** blocked until the Phase 6 gate.
+**Public deployment:** the developer chose Render free + Neon free on 2026-12-29 (decision 0020; OCI needs a card). Code for it is built and rehearsed locally. Not deployed yet: the developer must create the accounts. Email on Render waits for approval of Brevo.
 
 ---
 
 ## Phase log
+
+### Hosting on Render + Neon (2026-12-29 to 2026-12-31)
+**Scope (decision 0020):**
+- Files: `stored_files` table and the `database` storage backend with a size cap
+  (`core/storage.py`, migration 0017). Orphan sweep, admin stats and backup/restore use the
+  adapter.
+- Worker: runs in the web process and wakes when a job is queued (`worker.run`,
+  `EmbeddedWorker`, `jobs.wakeup`).
+- Start command `app/ops/serve.py`:
+  - takes the host name from Render;
+  - migrates only when the schema is behind;
+  - serves on `$PORT`.
+- Liveness is exempt from the host check. `postgres://` URLs are normalised.
+- Email: Brevo HTTPS adapter (`providers/email_brevo.py`), a **candidate** until approved.
+  The `gmail-smtp` registry entry fixes decision 0019, which in production would have been
+  refused as development-only.
+- Backups: in container mode they now target a remote database and keep `sslmode`.
+  Before this, they would have dumped the local container's database.
+- Start-up cost:
+  - the argon2 timing hash is no longer computed at import (about 14 s at 0.1 CPU);
+  - bytecode is precompiled in the image.
+- `render.yaml`. The Dockerfile's default stage is now `web`.
+
+**Tests:** `tests/test_render_hosting.py`, plus `test_provider_registry.py` updated for the
+`gmail-smtp` approval. Results are in the commit and CI log for this change.
+
+**Manual (local rehearsal):** Docker at 512 MB / 0.1 CPU, empty database:
+- sign-in, resume upload into the database, embedded-worker extraction in 7 s;
+- about 90 MB RAM;
+- email refused while Brevo is unapproved.
+
+Start-up times are in docs/OPERATIONS.md.
+
+**Open:** create the Neon, Render and Brevo accounts (developer); approve Brevo or keep email
+off; Google redirect URI and consent publishing; Android check on the live URL; an off-laptop
+backup copy.
 
 ### Phase 0: Repository audit and foundation (2026-12-15)
 
@@ -408,7 +444,7 @@ Ownership, auth and uploads: Tested (Phases 1–3, see SECURITY.md).
 |---|---|---|
 | Lightweight local dev (only the DB container; memory-capped) | 0 | Tested (DB ~47 MiB) |
 | Postgres-backed job queue | 1/3 | Tested (decision 0008; worker also queues daily maintenance) |
-| Production hosting decision (OCI or alternative) | 5–6 | Not started |
+| Production hosting decision (OCI or alternative) | 5–6 | Decided 2026-12-29: Render free web service + Neon free PostgreSQL, Singapore (decision 0020). Built: database file storage (migration 0017), embedded worker, `app.ops.serve`, `render.yaml`. Rehearsed in Docker at 512 MB / 0.1 CPU (docs/OPERATIONS.md). Not deployed |
 | Backups, restore drill, deletion ledger | 5 | Built and tested locally (encrypted bundles, verify, non-overwriting restore, drill 2026-12-17 ok). Not live: no host, no off-site destination, no schedule |
 | Deployment automation and rollback | 5 | Partial: `Dockerfile` (app and backup targets), `compose.prod.yml`, `deploy/Caddyfile`. **Full stack rehearsed locally on 2026-12-24** (HTTPS, headers, internal-only database, read-only containers, sign-in, upload, worker, search, backup and restore drill ok in 67.7 s). Not deployed; rollback on a real host not tested |
 

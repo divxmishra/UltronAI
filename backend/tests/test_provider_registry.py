@@ -87,13 +87,14 @@ def test_wrong_capability_rejected() -> None:
 
 
 def test_only_recorded_approvals_exist() -> None:
-    # Local tools (dev-only, or on the user's own device) plus GroqCloud for text only, which
-    # the developer approved on 2026-12-23 (decision 0016). Any other approval must come with
-    # its own decision record and an update here.
+    # Local tools (dev-only, or on the user's own device), GroqCloud for text only (approved
+    # by the developer 2026-12-23, decision 0016) and Gmail SMTP for email (approved
+    # 2026-12-24, decision 0019). Any other approval must come with its own decision record
+    # and an update here.
     approved = {e.id: e for e in CATALOG if e.status is Status.APPROVED}
-    assert set(approved) == {"smtp-local-capture", "browser-on-device-speech", "groq"}
+    assert set(approved) == {"smtp-local-capture", "browser-on-device-speech", "groq", "gmail-smtp"}
     for e in approved.values():
-        if e.id != "groq":
+        if e.id not in {"groq", "gmail-smtp"}:
             assert e.runs_locally and (not e.production_allowed or e.runs_in_browser)
     groq = approved["groq"]
     assert groq.capabilities == frozenset({Capability.LLM})  # no audio (Whisper) approval
@@ -101,6 +102,14 @@ def test_only_recorded_approvals_exist() -> None:
     assert groq.privacy.passed and groq.privacy.trains_on_inputs is False
     assert groq.decision_record == "docs/decisions/0016-groq-llm-approval.md"
     assert groq.credential_setting == "groq_api_key"
+    gmail = approved["gmail-smtp"]
+    assert gmail.capabilities == frozenset({Capability.EMAIL})
+    assert gmail.decision_record == "docs/decisions/0019-gmail-smtp-email.md"
+    assert gmail.credential_setting == "smtp_password"
+    # Brevo would receive recipients' addresses: it stays a candidate until the developer
+    # approves it (decision 0020).
+    brevo = next(e for e in CATALOG if e.id == "brevo")
+    assert brevo.status is Status.CANDIDATE and not brevo.privacy.passed
 
 
 def test_catalog_entries_reference_decision_records() -> None:

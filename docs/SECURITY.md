@@ -10,7 +10,7 @@ test. Everything else is a plan.
 | Strict CSP: no inline or eval script, no third-party origins, `frame-ancestors 'none'` | `core/middleware.py` | `test_csp_forbids_inline_and_third_party_scripts` |
 | nosniff, Referrer-Policy, X-Frame-Options, COOP, CORP, Permissions-Policy (mic self-only) | `core/middleware.py` | `test_security_headers_on_every_response` |
 | HSTS in production only | `core/middleware.py` | asserted absent outside production |
-| Host header allow-list | `TrustedHostMiddleware` | `test_untrusted_host_rejected` |
+| Host header allow-list | `HostCheckMiddleware` (Starlette trusted-host). Only `/api/v1/health/live` is exempt, for platform health probes; it returns `{"status":"ok"}` only | `test_untrusted_host_rejected`, `test_liveness_answers_any_host_but_other_paths_do_not` |
 | Safe error envelope: no stack traces, SQL or secrets | `core/errors.py` | `test_unhandled_error_is_generic` |
 | Validation errors never echo submitted values | `core/errors.py` | Phase 1 tests with real forms |
 | Readiness probe never leaks connection strings or driver errors | `api/v1/health.py` | `test_ready_reports_unavailable_without_leaking` |

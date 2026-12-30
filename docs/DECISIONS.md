@@ -24,19 +24,20 @@ dates, the decision, limitations and a revisit trigger.
 | [0017](decisions/0017-google-sign-in.md) | Google sign-in via OIDC code flow with PKCE, state and nonce; claims validated, with no signature fetch (token comes straight from Google over TLS); safe account linking; Google reauth for accounts without a password | Accepted 2026-12-24; verified with a real account |
 | [0018](decisions/0018-langgraph-search-byok.md) | LangGraph supervisor + Learning/RAG specialist graphs (tracing forced off, no checkpointer until a workflow must pause), owner-only global search, optional encrypted own AI keys under the same provider policy | Accepted 2026-12-24 |
 | [0019](decisions/0019-gmail-smtp-email.md) | Production email via Gmail SMTP with an app password (developer's own account), From = that address, ~500/day | Accepted 2026-12-24 |
+| [0020](decisions/0020-render-neon-hosting.md) | Host on Render free web service + Neon free PostgreSQL (Singapore): files in the database, worker in the web process, email over Brevo HTTPS (Brevo not yet approved) | Accepted 2026-12-29 (Brevo pending) |
 
 ## Open verification tasks (CLAUDE.md §25)
 
 | # | Topic | Needed by | State |
 |---|---|---|---|
-| 1 | OCI Always Free eligibility and capacity | Phase 6 | Not started |
-| 2 | Production database hosting | Phase 5 | Not started |
-| 3 | Independent backup destination | Phase 5 | Not started |
+| 1 | OCI Always Free eligibility and capacity | Phase 6 | Not possible for now: needs a credit card the developer does not have (0020) |
+| 2 | Production database hosting | Phase 5 | Neon free PostgreSQL + pgvector, Singapore (0020) |
+| 3 | Independent backup destination | Phase 5 | Encrypted backups made from the developer's laptop (0020); an off-laptop copy is still open |
 | 4 | LLM providers | Phase 1 | Research done (0005), needs account check and benchmark |
 | 5 | Embedding providers | Phase 3 | Research done (0005), needs benchmark |
 | 6 | Speech-to-text providers | Phase 2 | On-device browser recognition chosen (0011). Cloud STT (Groq Whisper) still only a candidate; Hindi/Hinglish not benchmarked |
 | 7 | Text-to-speech providers | Phase 2 | On-device browser voices only (0011). Groq TTS excluded (preview only) |
-| 8 | Email provider | Phase 1 (local: Mailpit) / Phase 5 (production) | Local capture planned |
+| 8 | Email provider | Phase 1 (local: Mailpit) / Phase 5 (production) | Gmail SMTP approved for a VM (0019); on Render free SMTP is blocked, Brevo HTTPS built and awaiting approval (0020) |
 | 9 | Job sources | Phase 1 | Framework done (0008); no source enabled — each needs evidence + developer approval |
 | 10 | Code execution | — | Disabled. `Settings.code_execution_enabled` is hard-wired to False |
 | 11 | Browser support | Phase 2/5 | Headless Edge and Chromium in tests. On-device recognition is desktop Chrome 139+ only (0011); real-device checks pending |
