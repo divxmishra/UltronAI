@@ -214,8 +214,10 @@ build its scratch copy on the source server and use up Neon's 1 GB.
 
 ```powershell
 docker exec ultron-dev-db-1 sh -c 'createdb -U "$POSTGRES_USER" ultron_restore_check'
+# --database-url: the local ULTRON_DATABASE_URL from .env with the database name changed
+# to ultron_restore_check (never the Neon URL).
 ..\.venv\Scripts\python -m app.ops.backup restore <bundle.ubk> `
-  --database-url "postgresql+psycopg://<user>:<password>@127.0.0.1:5433/ultron_restore_check" `
+  --database-url "<local URL ending in /ultron_restore_check>" `
   --storage-dir ..\var\restore-check
 ```
 
