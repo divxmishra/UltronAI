@@ -50,8 +50,11 @@ def test_unknown_api_path_returns_json_envelope(client: TestClient) -> None:
 
 
 def test_untrusted_host_rejected(client: TestClient) -> None:
-    r = client.get("/api/v1/health/live", headers={"host": "evil.example"})
-    assert r.status_code == 400
+    # /api/v1/health/live is the one path exempt from the host check, for platform health
+    # probes (decision 0020; test_render_hosting.py covers it). Every other path rejects.
+    for path in ("/api/v1/health/ready", "/api/v1/auth/csrf", "/", "/app/"):
+        r = client.get(path, headers={"host": "evil.example"})
+        assert r.status_code == 400, path
 
 
 def test_unhandled_error_is_generic(settings) -> None:  # type: ignore[no-untyped-def]
